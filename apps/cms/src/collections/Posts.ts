@@ -7,6 +7,7 @@ import { richTextEditor } from '../lexical'
 import { isEmptyRichText } from '../lib/lexicalBuild'
 import { POST_FORMATS, templateFor, type PostFormat } from '../lib/templates'
 import { buildSocialTexts } from '../lib/socialText'
+import { autoHeroImage, pagesFromPost } from '../lib/officialImage'
 
 export const EDITORIAL_STATUSES = [
   { label: '1 · Rascunho', value: 'rascunho' },
@@ -81,6 +82,19 @@ const editorialFlow: CollectionBeforeChangeHook = ({ data, originalDoc, operatio
   return data
 }
 
+/** Ao aprovar, se o post não tem imagem, busca a foto oficial nas páginas citadas. */
+const fillHeroImage: CollectionBeforeChangeHook = async ({ data, originalDoc, req }) => {
+  const approving = data.editorialStatus === 'aprovado' && originalDoc?.editorialStatus !== 'aprovado'
+  if (!approving || data.heroImage) return data
+  try {
+    const id = await autoHeroImage(req.payload, req, { title: data.title, pages: pagesFromPost(data) })
+    if (id) data.heroImage = id
+  } catch (err) {
+    req.payload.logger.warn({ err, msg: '[imagem] busca automática falhou' })
+  }
+  return data
+}
+
 /** Ao aprovar/agendar/publicar, preenche os textos das redes que estiverem vazios (dá para editar depois). */
 const fillSocialTexts: CollectionBeforeChangeHook = async ({ data, req }) => {
   const ready = ['aprovado', 'agendado', 'publicado'].includes(data.editorialStatus) || data._status === 'published'
@@ -138,7 +152,7 @@ export const Posts: CollectionConfig = {
     maxPerDoc: 50,
   },
   hooks: {
-    beforeChange: [editorialFlow, fillSocialTexts],
+    beforeChange: [editorialFlow, fillHeroImage, fillSocialTexts],
     afterChange: [rebuildOnChange('Post')],
     afterDelete: [rebuildOnDelete('Post')],
   },
@@ -169,7 +183,7 @@ export const Posts: CollectionConfig = {
         {
           label: 'Conteúdo',
           fields: [
-            { name: 'heroImage', label: 'Imagem de destaque', type: 'upload', relationTo: 'media' },
+            { name: 'heroImage', label: 'Imagem de destaque', type: 'upload', relationTo: 'media', admin: { description: 'Se ficar vazia, ao aprovar o painel busca a foto oficial nas fontes do post (Pokémon, Copag e páginas de produto das lojas). Sem foto, usa a capa automática.' } },
             {
               name: 'content',
               label: 'Corpo',

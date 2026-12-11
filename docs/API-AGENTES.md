@@ -92,3 +92,10 @@ Custo estimado da API: triagem ~US$ 0,01 por rodada; cada rascunho ~US$ 0,05–0
 ## Textos para as redes (opcional)
 
 `social: { x, threads, instagram, mode }` — `mode` é `agora` (padrão) ou `fila`. Se faltar, o painel gera ao aprovar. Detalhes em [REDES-SOCIAIS.md](REDES-SOCIAIS.md).
+
+## Imagem de destaque automática
+
+Se o rascunho não trouxer `heroImage`, o painel procura sozinho uma foto do produto: primeiro em `imagePage` (opcional), depois nas `sources` e nos links de preço e "onde comprar". Páginas oficiais (pokemon.com, tcg.pokemon.com, pokemoncenter.com, pokemon-card.com, copag.com.br) vêm antes das lojas. A imagem precisa ter pelo menos 600 px de largura; logos e páginas de busca são ignorados. O crédito fica como "Divulgação/<site>" com link para a página.
+A busca roda de novo quando o post é aprovado sem imagem. Se nada servir, o post usa a capa automática.
+
+Dica para os agentes: sempre que existir, ponha a página oficial do produto em `sources` ou em `imagePage`.

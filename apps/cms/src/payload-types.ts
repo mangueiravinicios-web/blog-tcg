@@ -110,6 +110,9 @@ export interface Post {
    * Responde a pergunta principal em 1–2 frases. É o trecho que Google e assistentes de IA citam. Também vira a meta description se o SEO estiver vazio.
    */
   dek: string;
+  /**
+   * Se ficar vazia, ao aprovar o painel busca a foto oficial nas fontes do post (Pokémon, Copag e páginas de produto das lojas). Sem foto, usa a capa automática.
+   */
   heroImage?: (number | null) | Media;
   /**
    * Use intertítulos (H2). Blocos disponíveis no "+" : Tabela de preços, Onde comprar, Veredito, Top 8, Decklist, Destaque, YouTube.

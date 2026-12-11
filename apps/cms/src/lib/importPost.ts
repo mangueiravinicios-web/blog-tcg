@@ -1,3 +1,4 @@
+import { autoHeroImage } from './officialImage'
 import type { Payload, PayloadRequest } from 'payload'
 import { convertMarkdownToLexical, editorConfigFactory } from '@payloadcms/richtext-lexical'
 import { createHash } from 'crypto'
@@ -37,6 +38,8 @@ export type ImportInput = {
   agentNotes?: string
   scheduledFor?: string // sugestão de horário (o dono confirma)
   heroImage?: { url: string; alt: string; credit?: string; creditUrl?: string }
+  /** Página oficial (pokemon.com, Copag…) de onde tirar a imagem, se não vier heroImage */
+  imagePage?: string
   priceTable?: { title?: string; product?: string; surveyDate?: string; footnote?: string; offers: ImportOffer[] }
   whereToBuy?: { title?: string; items: ImportOffer[] }
   /** Caixa de destaque (ex.: "só o Meowth ex vale mais de R$ 50") */
@@ -215,6 +218,20 @@ export const importPost = async (
       heroImage = await uploadImage(payload, req, input.heroImage)
     } catch (e) {
       payload.logger.warn(`[import] imagem ignorada: ${(e as Error).message}`)
+    }
+  }
+  // Sem imagem: tenta a foto oficial nas páginas citadas (oficiais primeiro, depois lojas)
+  if (!heroImage) {
+    try {
+      const pages = [
+        ...(input.imagePage ? [{ url: input.imagePage }] : []),
+        ...(input.sources ?? []).filter((s) => s.url).map((s) => ({ url: s.url!, name: s.name })),
+        ...(input.priceTable?.offers ?? []).filter((o) => o.url).map((o) => ({ url: o.url!, name: o.store })),
+        ...(input.whereToBuy?.items ?? []).filter((o) => o.url).map((o) => ({ url: o.url!, name: o.store })),
+      ]
+      heroImage = (await autoHeroImage(payload, req, { title: input.title, pages })) ?? undefined
+    } catch (e) {
+      payload.logger.warn(`[import] busca de imagem falhou: ${(e as Error).message}`)
     }
   }
 
