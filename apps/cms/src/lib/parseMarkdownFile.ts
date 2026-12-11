@@ -7,10 +7,16 @@ import type { ImportInput } from './importPost'
  */
 export const parseMarkdownFile = (raw: string): ImportInput => {
   const { data, content } = matter(raw)
-  const toISO = (v: unknown) => (v instanceof Date ? v.toISOString() : (v as string | undefined))
+  // Datas só com dia viram meio-dia UTC, para não "voltar um dia" no fuso de Brasília
+  const toISO = (v: unknown) => {
+    if (v instanceof Date) return v.toISOString().endsWith('T00:00:00.000Z') ? v.toISOString().replace('T00:00:00.000Z', 'T12:00:00.000Z') : v.toISOString()
+    if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) return `${v}T12:00:00.000Z`
+    return v as string | undefined
+  }
   const input = { ...(data as Partial<ImportInput>), markdown: content.trim() } as ImportInput
   input.dataAsOf = toISO(input.dataAsOf)
   input.scheduledFor = toISO(input.scheduledFor)
   if (input.priceTable) input.priceTable.surveyDate = toISO(input.priceTable.surveyDate)
+  if (input.cardValue) input.cardValue.surveyDate = toISO(input.cardValue.surveyDate)
   return input
 }

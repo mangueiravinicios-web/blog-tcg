@@ -39,6 +39,9 @@ export type ImportInput = {
   heroImage?: { url: string; alt: string; credit?: string; creditUrl?: string }
   priceTable?: { title?: string; product?: string; surveyDate?: string; footnote?: string; offers: ImportOffer[] }
   whereToBuy?: { title?: string; items: ImportOffer[] }
+  /** Caixa de destaque (ex.: "só o Meowth ex vale mais de R$ 50") */
+  highlight?: { title?: string; text: string; kind?: 'info' | 'atencao' | 'rumor' | 'atualizacao' }
+  cardValue?: { title?: string; productPrice?: number; surveyDate?: string; priceSource?: string; note?: string; cards: { name: string; qty?: number; unitPrice?: number; mypPrice?: number }[] }
   verdict?: { audience: string; rating: 'vale' | 'depende' | 'nao-vale' | 'abusivo'; text: string }[]
   topCut?: { title?: string; sourceUrl?: string; rows: { placement: string; player: string; country?: string; deck: string; url?: string }[] }
 }
@@ -110,7 +113,7 @@ const placeBlocks = (content: any, blocks: Record<string, any | undefined>) => {
   const out = children.map((node) => {
     if (node?.type !== 'paragraph') return node
     const t = (node.children ?? []).map((c: any) => c.text ?? '').join('').trim()
-    const m = t.match(/^\{\{\s*(priceTable|whereToBuy|verdict|topCut)\s*\}\}$/)
+    const m = t.match(/^\{\{\s*(highlight|priceTable|cardValue|whereToBuy|verdict|topCut)\s*\}\}$/)
     if (m && blocks[m[1]]) {
       used.add(m[1])
       return blocks[m[1]]
@@ -122,7 +125,12 @@ const placeBlocks = (content: any, blocks: Record<string, any | undefined>) => {
     const t = (node.children ?? []).map((c: any) => c.text ?? '').join('').trim()
     return !/^\{\{\s*\w+\s*\}\}$/.test(t)
   })
-  for (const key of ['priceTable', 'verdict', 'topCut', 'whereToBuy']) {
+  // Destaque sem marcador entra logo depois do primeiro parágrafo
+  if (blocks.highlight && !used.has('highlight')) {
+    const firstP = out.findIndex((n) => n?.type === 'paragraph')
+    out.splice(firstP >= 0 ? firstP + 1 : 0, 0, blocks.highlight)
+  }
+  for (const key of ['priceTable', 'cardValue', 'verdict', 'topCut', 'whereToBuy']) {
     if (blocks[key] && !used.has(key)) out.push(blocks[key])
   }
   content.root.children = out
@@ -193,6 +201,8 @@ export const importPost = async (
       items: await Promise.all(input.whereToBuy.items.map((o) => offerToRow(payload, req, o))),
     })
   }
+  if (input.highlight?.text) blocks.highlight = block('callout', { kind: input.highlight.kind ?? 'info', title: input.highlight.title ?? 'Destaque', text: input.highlight.text })
+  if (input.cardValue?.cards?.length) blocks.cardValue = block('cardValue', { title: 'Vale mais fechado ou aberto?', priceSource: 'Liga Pokémon e MYP Cards', ...input.cardValue })
   if (input.verdict?.length) blocks.verdict = block('verdict', { items: input.verdict })
   if (input.topCut?.rows?.length) blocks.topCut = block('topCut', { ...input.topCut, title: input.topCut.title ?? 'Top 8' })
   content = placeBlocks(content, blocks)

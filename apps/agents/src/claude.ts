@@ -20,6 +20,7 @@ Regras inegociáveis:
 - Preços em reais só com loja e data. Preços em dólar/iene podem aparecer convertidos apenas como referência, sempre marcados como tal.
 - Toda notícia termina com as fontes (campo sources), com URL.
 - Corpo com intertítulos "## ", parágrafos curtos, sem enrolação, sem conclusão genérica. 300–700 palavras para notícia.
+- Post de produto selado (deck, box, booster box, coleção): sempre compare o preço fechado com o valor das cartas que mais valem em avulso (Liga Pokémon), destaque em uma caixa a carta mais cara e escreva 2–3 frases sobre o potencial do deck no meta atual e futuro (com dados do Limitless/Dittobase). Sem preço avulso confirmado, peça em agentNotes.
 - Público brasileiro: diga o que muda para quem joga/coleciona no Brasil (quando chega, onde comprar, impacto no meta local).
 - Escopo: TCG físico. Pokémon TCG Pocket só em anúncio grande; jogos de videogame Pokémon novos entram na editoria Games.
 

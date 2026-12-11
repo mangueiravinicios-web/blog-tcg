@@ -1066,6 +1066,30 @@ export interface PriceTableBlock {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CardValueBlock".
+ */
+export interface CardValueBlock {
+  title?: string | null;
+  productPrice?: number | null;
+  surveyDate?: string | null;
+  priceSource?: string | null;
+  cards: {
+    name: string;
+    qty?: number | null;
+    /**
+     * Base do cálculo. Vazio = a pesquisar
+     */
+    unitPrice?: number | null;
+    mypPrice?: number | null;
+    id?: string | null;
+  }[];
+  note?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'cardValue';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "WhereToBuyBlock".
  */
 export interface WhereToBuyBlock {

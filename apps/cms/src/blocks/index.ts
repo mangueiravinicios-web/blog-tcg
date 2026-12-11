@@ -227,4 +227,46 @@ export const YouTube: Block = {
   ],
 }
 
-export const contentBlocks = [PriceTable, WhereToBuy, Verdict, Callout, TopCut, Decklist, YouTube]
+export const CardValue: Block = {
+  slug: 'cardValue',
+  labels: { singular: 'Valor das avulsas (selado x aberto)', plural: 'Valores das avulsas' },
+  interfaceName: 'CardValueBlock',
+  fields: [
+    { name: 'title', label: 'Título', type: 'text', defaultValue: 'Vale mais fechado ou aberto?' },
+    {
+      type: 'row',
+      fields: [
+        { name: 'productPrice', label: 'Preço do produto (R$, menor encontrado)', type: 'number', admin: { width: '33%', step: 0.01 } },
+        {
+          name: 'surveyDate',
+          label: 'Data da pesquisa',
+          type: 'date',
+          defaultValue: () => new Date().toISOString(),
+          admin: { width: '33%', date: { pickerAppearance: 'dayOnly', displayFormat: 'dd/MM/yyyy' } },
+        },
+        { name: 'priceSource', label: 'Fonte dos preços avulsos', type: 'text', defaultValue: 'Liga Pokémon e MYP Cards', admin: { width: '34%' } },
+      ],
+    },
+    {
+      name: 'cards',
+      label: 'Cartas que mais valem',
+      type: 'array',
+      minRows: 1,
+      required: true,
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            { name: 'name', label: 'Carta', type: 'text', required: true, admin: { width: '50%' } },
+            { name: 'qty', label: 'Qtd.', type: 'number', defaultValue: 1, min: 1, admin: { width: '10%' } },
+            { name: 'unitPrice', label: 'Liga Pokémon (R$, unid.)', type: 'number', admin: { width: '20%', step: 0.01, description: 'Base do cálculo. Vazio = a pesquisar' } },
+            { name: 'mypPrice', label: 'MYP Cards (R$, unid.)', type: 'number', admin: { width: '20%', step: 0.01 } },
+          ],
+        },
+      ],
+    },
+    { name: 'note', label: 'Conclusão (uma frase)', type: 'text' },
+  ],
+}
+
+export const contentBlocks = [PriceTable, CardValue, WhereToBuy, Verdict, Callout, TopCut, Decklist, YouTube]

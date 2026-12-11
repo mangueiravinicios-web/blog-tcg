@@ -66,6 +66,23 @@ function renderBlock(f: any, ctx: Ctx): string {
         .join('')
       return `<figure class="block price-table"><figcaption><strong>${e(f.title || 'Preços no Brasil')}</strong>${f.product ? `<span class="product">${e(f.product)}</span>` : ''}<span class="survey">Pesquisa em <time datetime="${e(f.surveyDate)}">${formatDay(f.surveyDate)}</time></span></figcaption><div class="table-scroll"><table><thead><tr><th scope="col">Loja</th><th scope="col" class="num">Preço</th><th scope="col">Disponibilidade</th><th scope="col"><span class="sr-only">Link</span></th></tr></thead><tbody>${rows}</tbody></table></div>${f.footnote ? `<p class="footnote">${e(f.footnote)}</p>` : ''}</figure>`
     }
+    case 'cardValue': {
+      const cards = f.cards ?? []
+      const complete = cards.length > 0 && cards.every((c: any) => typeof c.unitPrice === 'number')
+      const total = cards.reduce((sum: number, c: any) => sum + (c.unitPrice ?? 0) * (c.qty ?? 1), 0)
+      const hasMyp = cards.some((c: any) => typeof c.mypPrice === 'number')
+      const money = (v: any, q = 1) => (typeof v === 'number' ? brl(v * q) : '—')
+      const rows = cards
+        .map((c: any) => `<tr><th scope="row">${c.qty > 1 ? `${c.qty}× ` : ''}${e(c.name)}</th><td class="num">${money(c.unitPrice, c.qty ?? 1)}</td>${hasMyp ? `<td class="num">${money(c.mypPrice, c.qty ?? 1)}</td>` : ''}</tr>`)
+        .join('')
+      const pad = hasMyp ? '<td></td>' : ''
+      const foot = complete
+        ? `<tfoot><tr><th scope="row">Só essas cartas</th><td class="num"><strong>${brl(total)}</strong></td>${pad}</tr>${typeof f.productPrice === 'number' ? `<tr><th scope="row">Produto fechado</th><td class="num">${brl(f.productPrice)}</td>${pad}</tr>` : ''}</tfoot>`
+        : ''
+      const pct = complete && f.productPrice ? Math.round((total / f.productPrice) * 100) : null
+      const verdict = pct != null ? `<p class="value-verdict">As cartas avulsas somam <strong>${pct}%</strong> do preço do produto${pct >= 100 ? ': comprar fechado já compensa só por elas.' : '.'}</p>` : ''
+      return `<figure class="block card-value"><figcaption><strong>${e(f.title || 'Vale mais fechado ou aberto?')}</strong><span class="survey">${e(f.priceSource || 'Liga Pokémon e MYP Cards')} · <time datetime="${e(f.surveyDate)}">${formatDay(f.surveyDate)}</time></span></figcaption>${verdict}<div class="table-scroll"><table><thead><tr><th scope="col">Carta (avulsa)</th><th scope="col" class="num">Liga Pokémon</th>${hasMyp ? '<th scope="col" class="num">MYP Cards</th>' : ''}</tr></thead><tbody>${rows}</tbody>${foot}</table></div>${f.note ? `<p class="footnote">${e(f.note)}</p>` : ''}</figure>`
+    }
     case 'whereToBuy': {
       const items = (f.items ?? [])
         .map((it: any) => {
@@ -274,6 +291,8 @@ function toMd(n: any, lk: Lookups, depth = 0): string {
           '|---|---|---|',
           ...[...(f.offers ?? [])].sort((a, b) => a.price - b.price).map((o: any) => `| ${store(o.store)} | ${brl(o.price)} | ${[o.note, AVAIL[o.availability]].filter(Boolean).join(', ')} |`),
         ].join('\n')
+      if (f.blockType === 'cardValue')
+        return [`**${f.title || 'Vale mais fechado ou aberto?'}** (${f.priceSource || 'Liga Pokémon'}, ${formatDay(f.surveyDate)})`, '', '| Carta | Preço |', '|---|---|', ...(f.cards ?? []).map((c: any) => `| ${c.qty > 1 ? c.qty + '× ' : ''}${c.name} | ${typeof c.unitPrice === 'number' ? brl(c.unitPrice * (c.qty ?? 1)) : 'a pesquisar'} |`), f.productPrice ? `| Produto fechado | ${brl(f.productPrice)} |` : ''].filter(Boolean).join('\n')
       if (f.blockType === 'verdict') return (f.items ?? []).map((it: any) => `**Veredito para ${it.audience}: ${RATING[it.rating]}.** ${it.text}`).join('\n\n')
       if (f.blockType === 'callout') return `> **${f.title || CALLOUT[f.kind]}:** ${f.text}`
       if (f.blockType === 'topCut')

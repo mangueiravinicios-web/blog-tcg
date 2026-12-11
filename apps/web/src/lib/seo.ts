@@ -56,7 +56,7 @@ export const article = (site: SiteSettings, post: Post, wordCount: number) => {
   const img = post.heroImage
   const images = img
     ? [img.sizes?.og?.url, img.sizes?.wide?.url, img.url].filter(Boolean).map((u) => mediaUrl(u!))
-    : undefined
+    : [absolute(site, `/capas/${post.category.slug}/${post.slug}.png`)]
   return {
     '@type': post.evergreen ? 'Article' : 'NewsArticle',
     '@id': `${url}#artigo`,

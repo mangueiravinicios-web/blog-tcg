@@ -23,6 +23,9 @@ export const templateFor = (format: PostFormat) => {
         h('h2', 'O que vem na caixa'), hint('Lista do conteúdo'),
         h('h2', 'Quanto custa no Brasil'),
         block('priceTable', { title: 'Preços no Brasil', offers: [] }),
+        h('h2', 'Vale mais fechado ou aberto?'), hint('Some as cartas que mais valem em avulso e compare com o preço da caixa'),
+        block('cardValue', { title: 'Vale mais fechado ou aberto?', priceSource: 'Liga Pokémon e MYP Cards', cards: [] }),
+        h('h2', 'Potencial no meta'), hint('Duas ou três frases: o deck é competitivo hoje? E com as próximas coleções?'),
         h('h2', 'Veredito'),
         block('verdict', { items: [{ audience: 'Jogador', rating: 'vale', text: '' }, { audience: 'Colecionador', rating: 'depende', text: '' }] }),
       )

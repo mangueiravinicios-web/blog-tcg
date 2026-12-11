@@ -3,6 +3,7 @@ import { categoryPath, mediaUrl, postPath } from '../lib/cms'
 import { formatDate } from '../lib/format'
 import type { Post } from '../lib/types'
 import RumorBadge from './RumorBadge.astro'
+import { coverPath } from '../lib/cover'
 interface Props { post: Post; variant?: 'lead' | 'default' | 'compact'; showCategory?: boolean; headingLevel?: 2 | 3 }
 const { post, variant = 'default', showCategory = true, headingLevel = 2 } = Astro.props
 const H = `h${headingLevel}`
@@ -10,10 +11,15 @@ const img = post.heroImage
 const thumb = variant === 'lead' ? img?.sizes?.wide ?? img?.sizes?.content : img?.sizes?.card
 ---
 <article class={`card card-${variant}`}>
-  {variant !== 'compact' && img && thumb?.url && (
+  {variant !== 'compact' && (
     <a class="card-media" href={postPath(post)} tabindex="-1" aria-hidden="true">
-      <img src={mediaUrl(thumb.url)} alt="" width={thumb.width ?? undefined} height={thumb.height ?? undefined}
-        loading={variant === 'lead' ? 'eager' : 'lazy'} fetchpriority={variant === 'lead' ? 'high' : undefined} decoding="async" />
+      {img && thumb?.url ? (
+        <img src={mediaUrl(thumb.url)} alt="" width={thumb.width ?? undefined} height={thumb.height ?? undefined}
+          loading={variant === 'lead' ? 'eager' : 'lazy'} fetchpriority={variant === 'lead' ? 'high' : undefined} decoding="async" />
+      ) : (
+        <img src={coverPath(post)} alt="" width="1200" height="630"
+          loading={variant === 'lead' ? 'eager' : 'lazy'} fetchpriority={variant === 'lead' ? 'high' : undefined} decoding="async" />
+      )}
     </a>
   )}
   <div class="card-body">
