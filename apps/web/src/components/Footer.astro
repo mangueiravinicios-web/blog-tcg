@@ -1,0 +1,36 @@
+---
+import { categoryPath } from '../lib/cms'
+import type { Category, Page, SiteSettings } from '../lib/types'
+interface Props { site: SiteSettings; categories: Category[]; pages: Page[] }
+const { site, categories, pages } = Astro.props
+const year = new Date().getFullYear()
+const NET: Record<string, string> = { instagram: 'Instagram', x: 'X', youtube: 'YouTube', tiktok: 'TikTok', threads: 'Threads', bluesky: 'Bluesky', whatsapp: 'WhatsApp', discord: 'Discord' }
+---
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <p class="brand-name">{site.siteName}</p>
+      {site.tagline && <p class="muted">{site.tagline}</p>}
+    </div>
+    <nav aria-label="Editorias (rodapé)">
+      <p class="footer-title">Editorias</p>
+      <ul>{categories.map((c) => <li><a href={categoryPath(c)}>{c.name}</a></li>)}</ul>
+    </nav>
+    <nav aria-label="Institucional">
+      <p class="footer-title">O blog</p>
+      <ul>
+        {pages.filter((p) => p.showInFooter !== false).map((p) => <li><a href={`/${p.slug}/`}>{p.title}</a></li>)}
+        <li><a href="/rss.xml">RSS</a></li>
+      </ul>
+    </nav>
+    {site.socials && site.socials.length > 0 && (
+      <nav aria-label="Redes sociais">
+        <p class="footer-title">Siga</p>
+        <ul>{site.socials.map((s) => <li><a href={s.url} rel="me noopener" target="_blank">{NET[s.network] ?? s.network}</a></li>)}</ul>
+      </nav>
+    )}
+  </div>
+  <p class="footer-legal muted">
+    © {year} {site.siteName}. Pokémon e Pokémon Estampas Ilustradas são marcas de seus respectivos donos; este é um site independente, sem vínculo com The Pokémon Company, Nintendo, Creatures, GAME FREAK ou Copag.
+  </p>
+</footer>

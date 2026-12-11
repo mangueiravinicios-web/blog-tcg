@@ -1,0 +1,13 @@
+---
+import Base from '../layouts/Base.astro'
+import PostCard from '../components/PostCard.astro'
+import { getPosts } from '../lib/cms'
+const latest = (await getPosts()).slice(0, 4)
+---
+<Base title="Página não encontrada" description="Esta página não existe ou mudou de endereço." path="/404/" noindex>
+  <header class="page-header wrap">
+    <h1>Página não encontrada</h1>
+    <p class="dek">O endereço pode ter mudado. Tente a <a href="/busca/">busca</a> ou veja as últimas notícias:</p>
+  </header>
+  <div class="list wrap">{latest.map((p) => <PostCard post={p} variant="compact" />)}</div>
+</Base>

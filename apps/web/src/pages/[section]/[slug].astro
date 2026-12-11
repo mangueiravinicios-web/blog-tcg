@@ -1,0 +1,131 @@
+---
+import Base from '../../layouts/Base.astro'
+import Breadcrumbs from '../../components/Breadcrumbs.astro'
+import PostCard from '../../components/PostCard.astro'
+import RumorBadge from '../../components/RumorBadge.astro'
+import { authorPath, categoryPath, getLookups, getPosts, getSettings, mediaUrl, postPath, tagPath } from '../../lib/cms'
+import { formatDate, formatDateTime, formatDay, readingMinutes } from '../../lib/format'
+import { figure, plainText, renderRichText } from '../../lib/richtext'
+import { article, breadcrumbs, faqPage, graph, organization } from '../../lib/seo'
+import type { Post } from '../../lib/types'
+
+export async function getStaticPaths() {
+  const posts = await getPosts()
+  return posts.map((post) => ({ params: { section: post.category.slug, slug: post.slug }, props: { post } }))
+}
+
+const { post } = Astro.props as { post: Post }
+const [site, lk, posts] = await Promise.all([getSettings(), getLookups(), getPosts()])
+const bySlug = new Map(posts.map((p) => [p.id, p]))
+const { html, headings, hasSponsored } = renderRichText(post.content, lk, (doc) => {
+  const id = typeof doc?.value === 'object' ? doc.value.id : doc?.value
+  const target = bySlug.get(id)
+  return target ? postPath(target) : undefined
+})
+const words = plainText(post.content).split(/\s+/).filter(Boolean).length
+const minutes = readingMinutes(plainText(post.content))
+const updated = post.contentUpdatedAt && post.contentUpdatedAt > post.publishedAt ? post.contentUpdatedAt : null
+
+// Relacionados: mesmas tags primeiro, depois mesma editoria
+const tagIds = new Set((post.tags ?? []).map((t) => t.id))
+const related = posts
+  .filter((p) => p.id !== post.id)
+  .map((p) => ({ p, score: (p.tags ?? []).filter((t) => tagIds.has(t.id)).length * 3 + (p.category.id === post.category.id ? 1 : 0) }))
+  .filter((r) => r.score > 0)
+  .sort((a, b) => b.score - a.score || b.p.publishedAt.localeCompare(a.p.publishedAt))
+  .slice(0, 3)
+  .map((r) => r.p)
+
+const crumbs = [
+  { name: 'Início', path: '/' },
+  { name: post.category.name, path: categoryPath(post.category) },
+  { name: post.title, path: postPath(post) },
+]
+const og = post.meta?.image ?? post.heroImage
+const ogUrl = mediaUrl(og?.sizes?.og?.url ?? og?.url)
+const ld = graph(article(site, post, words), organization(site), breadcrumbs(site, crumbs), faqPage(post))
+---
+<Base
+  title={post.meta?.title || post.title}
+  description={post.meta?.description || post.dek}
+  path={postPath(post)}
+  image={ogUrl}
+  imageAlt={og?.alt}
+  type="article"
+  jsonLd={ld}
+  noindex={Boolean(post.meta?.noindex)}
+  published={post.publishedAt}
+  modified={updated ?? post.publishedAt}
+  section={post.category.name}
+  tags={(post.tags ?? []).map((t) => t.name)}
+  alternates={[{ type: 'text/markdown', href: `${postPath(post).replace(/\/$/, '')}.md`, title: 'Versão em Markdown' }]}
+>
+  <article class="post" data-pagefind-meta={`categoria:${post.category.name}`}>
+    <header class="post-header wrap">
+      <Breadcrumbs items={crumbs.slice(0, 2)} />
+      <p class="eyebrow">
+        <a href={categoryPath(post.category)} data-pagefind-filter="editoria">{post.category.name}</a>
+        {post.isRumor && <RumorBadge />}
+      </p>
+      <h1 class="post-title" data-pagefind-meta="title">{post.title}</h1>
+      <p class="dek">{post.dek}</p>
+      <div class="byline">
+        {post.authors?.length ? (
+          <span>Por {post.authors.map((a, i) => <>{i > 0 && ', '}<a rel="author" href={authorPath(a)}>{a.name}</a></>)}</span>
+        ) : null}
+        <span class="muted">
+          <time datetime={post.publishedAt} title={formatDateTime(post.publishedAt)}>{formatDate(post.publishedAt)}</time>
+          {updated && <> · Atualizado em <time datetime={updated}>{formatDateTime(updated)}</time></>}
+          {' · '}{minutes} min de leitura
+        </span>
+      </div>
+    </header>
+
+    {post.heroImage && (
+      <div class="post-hero wrap-wide" set:html={figure(post.heroImage, null, { eager: true, sizes: '(min-width: 1000px) 960px, 100vw' })} />
+    )}
+
+    {headings.filter((h) => h.level === 2).length >= 4 && (
+      <nav class="toc wrap" aria-label="Neste post">
+        <details>
+          <summary>Neste post</summary>
+          <ol>{headings.filter((h) => h.level === 2).map((h) => <li><a href={`#${h.id}`}>{h.text}</a></li>)}</ol>
+        </details>
+      </nav>
+    )}
+
+    <div class="prose wrap" set:html={html} />
+
+    {post.faq && post.faq.length > 0 && (
+      <section class="faq wrap" aria-labelledby="faq-titulo">
+        <h2 id="faq-titulo">Perguntas frequentes</h2>
+        <dl>{post.faq.map((f) => <div><dt>{f.question}</dt><dd>{f.answer}</dd></div>)}</dl>
+      </section>
+    )}
+
+    <footer class="post-footer wrap">
+      {post.sources && post.sources.length > 0 && (
+        <section class="sources" aria-labelledby="fontes-titulo">
+          <h2 id="fontes-titulo">Fontes</h2>
+          <ul>
+            {post.sources.map((s) => (
+              <li>{s.url ? <a href={s.url} target="_blank" rel="noopener">{s.name}</a> : s.name}{s.language && s.language !== 'pt' && <span class="muted"> ({s.language})</span>}</li>
+            ))}
+          </ul>
+          {post.dataAsOf && <p class="muted">Dados referentes a {formatDay(post.dataAsOf)}.</p>}
+        </section>
+      )}
+      {post.tags && post.tags.length > 0 && (
+        <ul class="tags" aria-label="Tags">{post.tags.map((t) => <li><a href={tagPath(t)} data-pagefind-filter="tag">{t.name}</a></li>)}</ul>
+      )}
+      {hasSponsored && <p class="disclosure muted">{lk.affiliates.disclosure}</p>}
+    </footer>
+  </article>
+
+  {related.length > 0 && (
+    <aside class="related wrap" aria-labelledby="relacionados" data-pagefind-ignore>
+      <h2 id="relacionados" class="section-title">Leia também</h2>
+      <div class="list">{related.map((p) => <PostCard post={p} variant="compact" headingLevel={3} />)}</div>
+    </aside>
+  )}
+</Base>

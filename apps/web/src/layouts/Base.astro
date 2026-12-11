@@ -1,0 +1,106 @@
+---
+import '../styles/tokens.css'
+import '../styles/global.css'
+import Header from '../components/Header.astro'
+import Footer from '../components/Footer.astro'
+import { getCategories, getPages, getSettings, mediaUrl } from '../lib/cms'
+import { absolute } from '../lib/seo'
+
+interface Props {
+  title: string
+  description: string
+  path: string
+  image?: string | null
+  imageAlt?: string | null
+  type?: 'website' | 'article'
+  jsonLd?: string
+  noindex?: boolean
+  published?: string
+  modified?: string
+  section?: string
+  tags?: string[]
+  alternates?: { type: string; href: string; title: string }[]
+  fullTitle?: boolean
+}
+
+const p = Astro.props
+const site = await getSettings()
+const [categories, pages] = await Promise.all([getCategories(), getPages()])
+const canonical = absolute(site, p.path)
+const docTitle = p.fullTitle ? p.title : `${p.title} · ${site.siteName}`
+const ogImage = p.image ?? mediaUrl(site.defaultOgImage?.sizes?.og?.url ?? site.defaultOgImage?.url)
+const accent = site.accentColor ?? undefined
+const accentDark = site.accentColorDark ?? undefined
+const rss = [{ type: 'application/rss+xml', href: '/rss.xml', title: `${site.siteName} — todas as notícias` }, ...(p.alternates ?? [])]
+---
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{docTitle}</title>
+    <meta name="description" content={p.description} />
+    <link rel="canonical" href={canonical} />
+    {p.noindex ? <meta name="robots" content="noindex, follow" /> : <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />}
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {rss.map((r) => <link rel="alternate" type={r.type} href={r.href} title={r.title} />)}
+
+    <meta property="og:site_name" content={site.siteName} />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:type" content={p.type ?? 'website'} />
+    <meta property="og:title" content={p.title} />
+    <meta property="og:description" content={p.description} />
+    <meta property="og:url" content={canonical} />
+    {ogImage && <meta property="og:image" content={ogImage} />}
+    {ogImage && <meta property="og:image:width" content="1200" />}
+    {ogImage && <meta property="og:image:height" content="630" />}
+    {ogImage && p.imageAlt && <meta property="og:image:alt" content={p.imageAlt} />}
+    {p.published && <meta property="article:published_time" content={p.published} />}
+    {p.modified && <meta property="article:modified_time" content={p.modified} />}
+    {p.section && <meta property="article:section" content={p.section} />}
+    {(p.tags ?? []).map((t) => <meta property="article:tag" content={t} />)}
+    <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
+    <meta name="twitter:title" content={p.title} />
+    <meta name="twitter:description" content={p.description} />
+    {ogImage && <meta name="twitter:image" content={ogImage} />}
+    {site.searchConsoleToken && <meta name="google-site-verification" content={site.searchConsoleToken} />}
+    {site.bingVerification && <meta name="msvalidate.01" content={site.bingVerification} />}
+
+    {(accent || accentDark) && (
+      <style set:html={`:root{${accent ? `--accent-light:${accent};` : ''}${accentDark ? `--accent-dark:${accentDark};` : ''}}`} />
+    )}
+    <script is:inline>
+      // Tema antes da primeira pintura (sem "piscar")
+      try {
+        const t = localStorage.getItem('tema')
+        if (t === 'claro' || t === 'escuro') document.documentElement.dataset.theme = t
+      } catch {}
+    </script>
+    {p.jsonLd && <script type="application/ld+json" set:html={p.jsonLd} />}
+  </head>
+  <body>
+    <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+    <Header site={site} categories={categories} currentPath={p.path} />
+    <main id="conteudo" data-pagefind-body={p.type === 'article' ? '' : undefined}>
+      <slot />
+    </main>
+    <Footer site={site} categories={categories} pages={pages} />
+    <script>
+      import '../scripts/client'
+    </script>
+    {site.gaMeasurementId && (
+      <script is:inline define:vars={{ id: site.gaMeasurementId }}>
+        // Analytics carrega depois que a página está pronta, sem atrasar a leitura
+        addEventListener('load', () => setTimeout(() => {
+          const s = document.createElement('script'); s.async = true
+          s.src = 'https://www.googletagmanager.com/gtag/js?id=' + id; document.head.appendChild(s)
+          window.dataLayer = window.dataLayer || []; window.gtag = function () { dataLayer.push(arguments) }
+          gtag('js', new Date()); gtag('config', id)
+        }, 1500))
+      </script>
+    )}
+  </body>
+</html>

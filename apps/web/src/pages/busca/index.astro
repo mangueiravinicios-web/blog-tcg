@@ -1,0 +1,28 @@
+---
+import Base from '../../layouts/Base.astro'
+---
+<Base title="Buscar" description="Busque notícias, guias, decks e preços." path="/busca/" noindex>
+  <header class="page-header wrap">
+    <h1>Buscar</h1>
+  </header>
+  <div class="wrap search">
+    <div id="busca" data-pagefind-ui></div>
+    <noscript><p class="muted">A busca precisa de JavaScript. Você também pode navegar pelas editorias no topo.</p></noscript>
+  </div>
+  <link rel="stylesheet" href="/_pagefind/pagefind-ui.css" />
+  <script is:inline src="/_pagefind/pagefind-ui.js"></script>
+  <script is:inline>
+    addEventListener('DOMContentLoaded', () => {
+      const ui = new PagefindUI({
+        element: '#busca',
+        showSubResults: true,
+        showImages: false,
+        resetStyles: false,
+        autofocus: true,
+        translations: { placeholder: 'Coleção, carta, deck, loja…', zero_results: 'Nada encontrado para [SEARCH_TERM]', many_results: '[COUNT] resultados para [SEARCH_TERM]', one_result: '1 resultado para [SEARCH_TERM]', load_more: 'Mais resultados', clear_search: 'Limpar' },
+      })
+      const q = new URLSearchParams(location.search).get('q')
+      if (q) ui.triggerSearch(q)
+    })
+  </script>
+</Base>

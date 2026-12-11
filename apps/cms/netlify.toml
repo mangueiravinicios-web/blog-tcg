@@ -1,0 +1,11 @@
+# Site "painel" na Netlify — Base directory: apps/cms
+[build]
+  command = "pnpm payload migrate && pnpm build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22.23.5"
+  NODE_OPTIONS = "--max-old-space-size=4096"
+
+[functions]
+  node_bundler = "esbuild"

@@ -1,0 +1,57 @@
+---
+import Base from '../../layouts/Base.astro'
+import Breadcrumbs from '../../components/Breadcrumbs.astro'
+import PostCard from '../../components/PostCard.astro'
+import Pagination from '../../components/Pagination.astro'
+import { categoryPath, getCategories, getLookups, getPages, getPosts, getSettings } from '../../lib/cms'
+import { formatDate } from '../../lib/format'
+import { renderRichText } from '../../lib/richtext'
+import { breadcrumbs, collectionPage, graph } from '../../lib/seo'
+import { PER_PAGE } from '../../lib/constants'
+
+export async function getStaticPaths() {
+  const [cats, pages] = await Promise.all([getCategories(), getPages()])
+  const catSlugs = new Set(cats.map((c) => c.slug))
+  return [
+    ...cats.map((c) => ({ params: { section: c.slug }, props: { kind: 'category' as const, category: c } })),
+    ...pages.filter((p) => !catSlugs.has(p.slug)).map((p) => ({ params: { section: p.slug }, props: { kind: 'page' as const, page: p } })),
+  ]
+}
+
+const props = Astro.props as any
+const site = await getSettings()
+let posts: Awaited<ReturnType<typeof getPosts>> = []
+if (props.kind === 'category') posts = (await getPosts()).filter((p) => p.category.id === props.category.id)
+const pages = Math.max(1, Math.ceil(posts.length / PER_PAGE))
+const pageHtml = props.kind === 'page' ? renderRichText(props.page.content, await getLookups()).html : ''
+---
+{props.kind === 'category' ? (
+  <Base
+    title={props.category.name}
+    description={props.category.description}
+    path={categoryPath(props.category)}
+    jsonLd={graph(collectionPage(site, props.category, posts), breadcrumbs(site, [{ name: 'Início', path: '/' }, { name: props.category.name, path: categoryPath(props.category) }]))}
+    alternates={[{ type: 'application/rss+xml', href: `${categoryPath(props.category)}rss.xml`, title: `${site.siteName} — ${props.category.name}` }]}
+  >
+    <header class="page-header wrap">
+      <Breadcrumbs items={[{ name: 'Início', path: '/' }, { name: props.category.name, path: categoryPath(props.category) }]} />
+      <h1>{props.category.name}</h1>
+      <p class="dek">{props.category.description}</p>
+    </header>
+    <div class="list wrap">
+      {posts.length ? posts.slice(0, PER_PAGE).map((p) => <PostCard post={p} showCategory={false} />) : <p class="muted">Ainda não há posts nesta editoria.</p>}
+    </div>
+    <div class="wrap"><Pagination base={categoryPath(props.category)} page={1} pages={pages} /></div>
+  </Base>
+) : (
+  <Base title={props.page.meta?.title || props.page.title} description={props.page.meta?.description || props.page.summary} path={`/${props.page.slug}/`}>
+    <article class="post">
+      <header class="post-header wrap">
+        <h1 class="post-title">{props.page.title}</h1>
+        <p class="dek">{props.page.summary}</p>
+        <p class="byline muted">Atualizado em <time datetime={props.page.updatedAt}>{formatDate(props.page.updatedAt)}</time></p>
+      </header>
+      <div class="prose wrap" set:html={pageHtml} />
+    </article>
+  </Base>
+)}

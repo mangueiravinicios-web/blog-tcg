@@ -1,0 +1,28 @@
+---
+import { categoryPath, mediaUrl, postPath } from '../lib/cms'
+import { formatDate } from '../lib/format'
+import type { Post } from '../lib/types'
+import RumorBadge from './RumorBadge.astro'
+interface Props { post: Post; variant?: 'lead' | 'default' | 'compact'; showCategory?: boolean; headingLevel?: 2 | 3 }
+const { post, variant = 'default', showCategory = true, headingLevel = 2 } = Astro.props
+const H = `h${headingLevel}`
+const img = post.heroImage
+const thumb = variant === 'lead' ? img?.sizes?.wide ?? img?.sizes?.content : img?.sizes?.card
+---
+<article class={`card card-${variant}`}>
+  {variant !== 'compact' && img && thumb?.url && (
+    <a class="card-media" href={postPath(post)} tabindex="-1" aria-hidden="true">
+      <img src={mediaUrl(thumb.url)} alt="" width={thumb.width ?? undefined} height={thumb.height ?? undefined}
+        loading={variant === 'lead' ? 'eager' : 'lazy'} fetchpriority={variant === 'lead' ? 'high' : undefined} decoding="async" />
+    </a>
+  )}
+  <div class="card-body">
+    <p class="eyebrow">
+      {showCategory && <a href={categoryPath(post.category)}>{post.category.name}</a>}
+      {post.isRumor && <RumorBadge />}
+    </p>
+    <H class="card-title"><a href={postPath(post)}>{post.title}</a></H>
+    {variant !== 'compact' && <p class="card-dek">{post.dek}</p>}
+    <p class="card-meta muted"><time datetime={post.publishedAt}>{formatDate(post.publishedAt)}</time></p>
+  </div>
+</article>

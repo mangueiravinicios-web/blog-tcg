@@ -24,6 +24,7 @@ import { isAdmin } from './lib/access'
 import { rebuildOnChange, rebuildOnDelete } from './lib/hooks'
 import { publishDuePosts } from './lib/publishDue'
 import { richTextEditor } from './lexical'
+import { migrations } from './migrations'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -59,6 +60,7 @@ export default buildConfig({
     pool: { connectionString: process.env.DATABASE_URL || '', max: isServerless ? 3 : 10 },
     // Em produção, rode migrações (pnpm payload migrate) em vez de push automático
     push: process.env.NODE_ENV !== 'production',
+    prodMigrations: migrations,
   }),
   sharp,
   graphQL: { disable: true },
@@ -93,7 +95,19 @@ export default buildConfig({
     ...(useS3
       ? [
           s3Storage({
-            collections: { media: { prefix: 'media' } },
+            collections: {
+              media: {
+                prefix: 'media',
+                // Imagens servidas direto do bucket público (CDN do Supabase), sem passar pelo painel
+                ...(process.env.S3_PUBLIC_URL
+                  ? {
+                      disablePayloadAccessControl: true as const,
+                      generateFileURL: ({ filename, prefix }: { filename: string; prefix?: string }) =>
+                        `${process.env.S3_PUBLIC_URL}/${prefix ? `${prefix}/` : ''}${filename}`,
+                    }
+                  : {}),
+              },
+            },
             bucket: process.env.S3_BUCKET!,
             config: {
               endpoint: process.env.S3_ENDPOINT, // Supabase: https://<ref>.storage.supabase.co/storage/v1/s3

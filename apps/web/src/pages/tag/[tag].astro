@@ -1,0 +1,27 @@
+---
+import Base from '../../layouts/Base.astro'
+import PostCard from '../../components/PostCard.astro'
+import Breadcrumbs from '../../components/Breadcrumbs.astro'
+import { getPosts, tagPath } from '../../lib/cms'
+import type { Tag } from '../../lib/types'
+
+export async function getStaticPaths() {
+  const posts = await getPosts()
+  const tags = new Map<number, Tag>()
+  for (const p of posts) for (const t of p.tags ?? []) tags.set(t.id, t)
+  return [...tags.values()].map((tag) => ({
+    params: { tag: tag.slug },
+    props: { tag, list: posts.filter((p) => (p.tags ?? []).some((t) => t.id === tag.id)) },
+  }))
+}
+const { tag, list } = Astro.props
+const desc = tag.description || `Notícias, preços e análises sobre ${tag.name} no Pokémon TCG.`
+---
+<Base title={tag.name} description={desc} path={tagPath(tag)} noindex={list.length < 2}>
+  <header class="page-header wrap">
+    <Breadcrumbs items={[{ name: 'Início', path: '/' }, { name: 'Tags', path: tagPath(tag) }]} />
+    <h1>{tag.name}</h1>
+    <p class="dek">{desc}</p>
+  </header>
+  <div class="list wrap">{list.map((p: any) => <PostCard post={p} />)}</div>
+</Base>

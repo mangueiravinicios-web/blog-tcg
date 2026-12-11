@@ -1,0 +1,43 @@
+/*
+ * TOKENS DE DESIGN — o único arquivo a trocar para mudar a cara do site.
+ * (Direção provisória e neutra; vamos escolher a definitiva juntos.)
+ */
+:root {
+  /* Tipografia */
+  --font-text: Charter, 'Bitstream Charter', 'Sitka Text', Cambria, Georgia, serif;
+  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --text-base: 1.1875rem;      /* 19px — corpo do texto */
+  --leading-text: 1.65;
+  --text-sm: 0.875rem;
+  --text-xs: 0.78rem;
+  --h1: clamp(1.9rem, 1.3rem + 2.6vw, 2.75rem);
+  --h2: 1.5rem;
+  --h3: 1.2rem;
+  --title-weight: 700;
+  --title-tracking: -0.015em;
+
+  /* Medidas */
+  --measure: 40rem;            /* ~68 caracteres por linha */
+  --wide: 60rem;
+  --gutter: 1.25rem;
+  --radius: 10px;
+  --space: 1.5rem;
+
+  /* Cores — claro */
+  --accent-light: #d6402b;
+  --bg-light: #ffffff;
+  --surface-light: #f6f5f2;
+  --text-light: #1b1b1a;
+  --muted-light: #6b6a66;
+  --line-light: #e6e4df;
+
+  /* Cores — escuro */
+  --accent-dark: #ff7a5c;
+  --bg-dark: #121212;
+  --surface-dark: #1c1c1b;
+  --text-dark: #ecebe8;
+  --muted-dark: #a3a19c;
+  --line-dark: #2d2c2a;
+}

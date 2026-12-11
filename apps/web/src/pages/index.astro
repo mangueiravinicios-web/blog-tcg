@@ -1,0 +1,44 @@
+---
+import Base from '../layouts/Base.astro'
+import PostCard from '../components/PostCard.astro'
+import { categoryPath, getCategories, getPosts, getSettings, postPath } from '../lib/cms'
+import { graph, organization, website } from '../lib/seo'
+
+const [site, posts, cats] = await Promise.all([getSettings(), getPosts(), getCategories()])
+const lead = posts.find((p) => p.featured) ?? posts[0]
+const rest = posts.filter((p) => p !== lead)
+const latest = rest.slice(0, 8)
+const shown = new Set([lead?.id, ...latest.map((p) => p.id)])
+const guides = posts.filter((p) => p.evergreen).slice(0, 5)
+const sections = cats
+  .map((c) => ({ c, list: posts.filter((p) => p.category.id === c.id && !shown.has(p.id)).slice(0, 3) }))
+  .filter((s) => s.list.length > 0)
+---
+<Base title={`${site.siteName} — ${site.tagline ?? 'Notícias de Pokémon TCG'}`} fullTitle description={site.description} path="/" jsonLd={graph(organization(site), website(site))}>
+  <h1 class="sr-only">{site.siteName}: {site.tagline}</h1>
+  {lead ? (
+    <>
+      <section class="home-lead wrap-wide" aria-label="Destaque">
+        <PostCard post={lead} variant="lead" />
+      </section>
+      <section class="wrap" aria-labelledby="ultimas">
+        <h2 id="ultimas" class="section-title">Últimas</h2>
+        <div class="list">{latest.map((p) => <PostCard post={p} headingLevel={3} />)}</div>
+      </section>
+      {guides.length > 0 && (
+        <section class="wrap guides" aria-labelledby="guias">
+          <h2 id="guias" class="section-title">Guias essenciais</h2>
+          <ol class="guide-list">{guides.map((g) => <li><a href={postPath(g)}>{g.title}</a></li>)}</ol>
+        </section>
+      )}
+      {sections.map(({ c, list }) => (
+        <section class="wrap" aria-labelledby={`sec-${c.slug}`}>
+          <h2 id={`sec-${c.slug}`} class="section-title"><a href={categoryPath(c)}>{c.name} <span aria-hidden="true">→</span></a></h2>
+          <div class="list">{list.map((p) => <PostCard post={p} variant="compact" showCategory={false} headingLevel={3} />)}</div>
+        </section>
+      ))}
+    </>
+  ) : (
+    <p class="wrap muted">Nenhum post publicado ainda.</p>
+  )}
+</Base>

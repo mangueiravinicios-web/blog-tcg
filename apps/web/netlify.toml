@@ -1,0 +1,7 @@
+# Site público na Netlify — Base directory: apps/web
+[build]
+  command = "pnpm build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22.23.5"

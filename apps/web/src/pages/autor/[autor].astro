@@ -1,0 +1,32 @@
+---
+import Base from '../../layouts/Base.astro'
+import PostCard from '../../components/PostCard.astro'
+import { authorPath, getAuthors, getPosts, getSettings, mediaUrl } from '../../lib/cms'
+import { graph, person } from '../../lib/seo'
+
+export async function getStaticPaths() {
+  const [authors, posts] = await Promise.all([getAuthors(), getPosts()])
+  return authors.map((author) => ({
+    params: { autor: author.slug },
+    props: { author, list: posts.filter((p) => (p.authors ?? []).some((a) => a.id === author.id)) },
+  }))
+}
+const { author, list } = Astro.props
+const site = await getSettings()
+const ld = graph({ '@type': 'ProfilePage', mainEntity: person(site, author) })
+---
+<Base title={author.name} description={author.bio ?? `Textos de ${author.name} no ${site.siteName}.`} path={authorPath(author)} jsonLd={ld}>
+  <header class="page-header author-header wrap">
+    {author.avatar?.url && <img class="avatar" src={mediaUrl(author.avatar.sizes?.thumb?.url ?? author.avatar.url)} alt="" width="96" height="96" />}
+    <h1>{author.name}</h1>
+    {author.jobTitle && <p class="eyebrow">{author.jobTitle}</p>}
+    {author.bio && <p class="dek">{author.bio}</p>}
+    {author.links && author.links.length > 0 && (
+      <ul class="tags">{author.links.map((l: any) => <li><a href={l.url} rel="me noopener" target="_blank">{l.label}</a></li>)}</ul>
+    )}
+  </header>
+  <section class="wrap" aria-labelledby="textos">
+    <h2 id="textos" class="section-title">Textos ({list.length})</h2>
+    <div class="list">{list.map((p: any) => <PostCard post={p} headingLevel={3} />)}</div>
+  </section>
+</Base>

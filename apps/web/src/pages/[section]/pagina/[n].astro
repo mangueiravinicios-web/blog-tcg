@@ -1,0 +1,27 @@
+---
+import Base from '../../../layouts/Base.astro'
+import PostCard from '../../../components/PostCard.astro'
+import Pagination from '../../../components/Pagination.astro'
+import { categoryPath, getCategories, getPosts } from '../../../lib/cms'
+import { PER_PAGE } from '../../../lib/constants'
+
+export async function getStaticPaths() {
+  const [cats, posts] = await Promise.all([getCategories(), getPosts()])
+  return cats.flatMap((c) => {
+    const list = posts.filter((p) => p.category.id === c.id)
+    const pages = Math.ceil(list.length / PER_PAGE)
+    return Array.from({ length: Math.max(0, pages - 1) }, (_, i) => ({
+      params: { section: c.slug, n: String(i + 2) },
+      props: { category: c, list: list.slice((i + 1) * PER_PAGE, (i + 2) * PER_PAGE), page: i + 2, pages },
+    }))
+  })
+}
+const { category, list, page, pages } = Astro.props
+---
+<Base title={`${category.name} — página ${page}`} description={category.description} path={`${categoryPath(category)}pagina/${page}/`}>
+  <header class="page-header wrap">
+    <h1>{category.name} <span class="muted">· página {page}</span></h1>
+  </header>
+  <div class="list wrap">{list.map((p: any) => <PostCard post={p} showCategory={false} />)}</div>
+  <div class="wrap"><Pagination base={categoryPath(category)} page={page} pages={pages} /></div>
+</Base>

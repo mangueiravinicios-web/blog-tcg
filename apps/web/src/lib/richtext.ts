@@ -1,0 +1,293 @@
+import { resolveOfferLink } from './affiliate'
+import { mediaUrl, type Lookups } from './cms'
+import { brl, escapeHtml as e, formatDay } from './format'
+
+/**
+ * Converte o JSON do editor (Lexical) em HTML semântico e em Markdown,
+ * sem React e sem JavaScript no navegador.
+ */
+
+type Ctx = {
+  lk: Lookups
+  headings: { id: string; text: string; level: number }[]
+  usedIds: Set<string>
+  sponsored: boolean
+  postPathFor: (doc: any) => string | undefined
+}
+
+const FORMAT = { bold: 1, italic: 2, strike: 4, underline: 8, code: 16, sub: 32, sup: 64 }
+
+const slugId = (t: string, used: Set<string>) => {
+  let base =
+    t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'secao'
+  let id = base
+  let i = 2
+  while (used.has(id)) id = `${base}-${i++}`
+  used.add(id)
+  return id
+}
+
+const textOf = (n: any): string => (typeof n?.text === 'string' ? n.text : (n?.children ?? []).map(textOf).join(''))
+
+const relFor = (sponsored: boolean, external: boolean) =>
+  [sponsored && 'sponsored', sponsored && 'nofollow', external && 'noopener'].filter(Boolean).join(' ')
+
+// ——— Blocos ———
+
+const AVAIL: Record<string, string> = { 'em-estoque': 'Em estoque', 'pre-venda': 'Pré-venda', esgotado: 'Esgotado' }
+const RATING: Record<string, string> = { vale: 'Vale a pena', depende: 'Depende', 'nao-vale': 'Não vale', abusivo: 'Preço abusivo' }
+const CALLOUT: Record<string, string> = { info: 'Informação', atencao: 'Atenção', rumor: 'Rumor', atualizacao: 'Atualização' }
+
+const storeName = (id: any, ctx: Ctx) => (typeof id === 'object' ? id?.name : ctx.lk.stores.get(id)?.name) ?? 'Loja'
+
+const offerAnchor = (item: any, ctx: Ctx, label: string) => {
+  const link = resolveOfferLink(item, ctx.lk)
+  if (!link) return ''
+  if (link.sponsored) ctx.sponsored = true
+  return `<a href="${e(link.href)}" target="_blank" rel="${relFor(link.sponsored, true)}">${label}</a>`
+}
+
+function renderBlock(f: any, ctx: Ctx): string {
+  switch (f.blockType) {
+    case 'priceTable': {
+      const offers = [...(f.offers ?? [])].sort((a, b) => {
+        const sa = a.availability === 'esgotado' ? 1 : 0
+        const sb = b.availability === 'esgotado' ? 1 : 0
+        return sa - sb || a.price - b.price
+      })
+      const min = Math.min(...offers.filter((o) => o.availability !== 'esgotado').map((o) => o.price))
+      const rows = offers
+        .map((o) => {
+          const lowest = o.price === min ? ' class="is-lowest"' : ''
+          const store = storeName(o.store, ctx)
+          const link = offerAnchor(o, ctx, 'Ver oferta')
+          return `<tr${lowest}><th scope="row">${e(store)}</th><td class="num">${brl(o.price)}${o.note ? ` <span class="note">${e(o.note)}</span>` : ''}</td><td>${e(AVAIL[o.availability] ?? '')}</td><td class="link">${link}</td></tr>`
+        })
+        .join('')
+      return `<figure class="block price-table"><figcaption><strong>${e(f.title || 'Preços no Brasil')}</strong>${f.product ? ` · ${e(f.product)}` : ''}<span class="survey">Pesquisa em <time datetime="${e(f.surveyDate)}">${formatDay(f.surveyDate)}</time></span></figcaption><div class="table-scroll"><table><thead><tr><th scope="col">Loja</th><th scope="col" class="num">Preço</th><th scope="col">Disponibilidade</th><th scope="col"><span class="sr-only">Link</span></th></tr></thead><tbody>${rows}</tbody></table></div>${f.footnote ? `<p class="footnote">${e(f.footnote)}</p>` : ''}</figure>`
+    }
+    case 'whereToBuy': {
+      const items = (f.items ?? [])
+        .map((it: any) => {
+          const store = storeName(it.store, ctx)
+          const a = offerAnchor(it, ctx, `${e(store)}${typeof it.price === 'number' ? ` <span class="price">${brl(it.price)}</span>` : ''}${it.note ? ` <span class="note">${e(it.note)}</span>` : ''}`)
+          return `<li>${a || e(store)}</li>`
+        })
+        .join('')
+      return `<aside class="block where-to-buy" aria-label="${e(f.title || 'Onde comprar')}"><p class="wtb-title">${e(f.title || 'Onde comprar')}</p><ul>${items}</ul></aside>`
+    }
+    case 'verdict':
+      return `<section class="block verdict" aria-label="Veredito"><dl>${(f.items ?? [])
+        .map(
+          (it: any) =>
+            `<div class="verdict-item rating-${e(it.rating)}"><dt><span class="audience">${e(it.audience)}</span><span class="rating">${e(RATING[it.rating] ?? it.rating)}</span></dt><dd>${e(it.text)}</dd></div>`,
+        )
+        .join('')}</dl></section>`
+    case 'callout':
+      return `<aside class="block callout callout-${e(f.kind)}"><p class="callout-label">${e(f.title || CALLOUT[f.kind] || '')}</p><p>${e(f.text)}</p></aside>`
+    case 'topCut': {
+      const rows = (f.rows ?? [])
+        .map(
+          (r: any) =>
+            `<tr><td class="num">${e(r.placement)}</td><th scope="row">${e(r.player)}</th><td>${e(r.country ?? '')}</td><td>${r.url ? `<a href="${e(r.url)}" target="_blank" rel="noopener">${e(r.deck)}</a>` : e(r.deck)}</td></tr>`,
+        )
+        .join('')
+      return `<figure class="block top-cut"><figcaption><strong>${e(f.title || 'Top 8')}</strong>${f.sourceUrl ? `<span class="survey"><a href="${e(f.sourceUrl)}" target="_blank" rel="noopener">fonte</a></span>` : ''}</figcaption><div class="table-scroll"><table><thead><tr><th scope="col" class="num">Pos.</th><th scope="col">Jogador(a)</th><th scope="col">País</th><th scope="col">Deck</th></tr></thead><tbody>${rows}</tbody></table></div></figure>`
+    }
+    case 'decklist': {
+      const lines = String(f.list ?? '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
+      const groups: { title: string; cards: string[] }[] = []
+      for (const l of lines) {
+        const m = l.match(/^(Pok[ée]mon|Trainer|Treinador|Energy|Energia)\s*:?\s*(\d+)?/i)
+        if (m && !/^\d/.test(l)) groups.push({ title: l.replace(/:\s*/, ' · '), cards: [] })
+        else {
+          if (!groups.length) groups.push({ title: 'Lista', cards: [] })
+          groups[groups.length - 1].cards.push(l)
+        }
+      }
+      const body = groups
+        .map((g) => `<div class="deck-group"><p class="deck-group-title">${e(g.title)}</p><ul>${g.cards.map((c) => `<li>${e(c)}</li>`).join('')}</ul></div>`)
+        .join('')
+      const meta = [f.player, f.placement].filter(Boolean).map(e).join(' · ')
+      return `<figure class="block decklist"><figcaption><strong>${e(f.name)}</strong>${meta ? ` · ${meta}` : ''}${f.sourceUrl ? `<span class="survey"><a href="${e(f.sourceUrl)}" target="_blank" rel="noopener">fonte</a></span>` : ''}</figcaption><details><summary>Ver lista completa</summary><div class="deck-groups">${body}</div><pre class="deck-export">${e(f.list)}</pre></details></figure>`
+    }
+    case 'youtube': {
+      const id = String(f.url ?? '').match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/)?.[1]
+      if (!id) return ''
+      return `<figure class="block youtube"><a class="yt-lite" href="https://www.youtube.com/watch?v=${id}" data-yt="${id}" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy" decoding="async" width="480" height="360"><span class="yt-play" aria-hidden="true"></span><span class="sr-only">Assistir: </span></a><figcaption>${e(f.title)}</figcaption></figure>`
+    }
+    default:
+      return ''
+  }
+}
+
+// ——— Nós ———
+
+function renderChildren(n: any, ctx: Ctx) {
+  return (n?.children ?? []).map((c: any) => renderNode(c, ctx)).join('')
+}
+
+function renderText(n: any) {
+  let t = e(n.text)
+  const f = n.format ?? 0
+  if (f & FORMAT.code) t = `<code>${t}</code>`
+  if (f & FORMAT.bold) t = `<strong>${t}</strong>`
+  if (f & FORMAT.italic) t = `<em>${t}</em>`
+  if (f & FORMAT.strike) t = `<s>${t}</s>`
+  if (f & FORMAT.underline) t = `<u>${t}</u>`
+  if (f & FORMAT.sub) t = `<sub>${t}</sub>`
+  if (f & FORMAT.sup) t = `<sup>${t}</sup>`
+  return t
+}
+
+function linkHref(n: any, ctx: Ctx) {
+  const fields = n.fields ?? {}
+  if (fields.linkType === 'internal') return ctx.postPathFor(fields.doc) ?? '#'
+  return fields.url ?? n.url ?? '#'
+}
+
+function renderNode(n: any, ctx: Ctx): string {
+  switch (n?.type) {
+    case 'root':
+      return renderChildren(n, ctx)
+    case 'text':
+      return renderText(n)
+    case 'linebreak':
+      return '<br>'
+    case 'tab':
+      return ' '
+    case 'paragraph': {
+      const inner = renderChildren(n, ctx)
+      if (!inner.trim()) return ''
+      if (/^\[.*\]$/.test(textOf(n).trim())) return '' // dicas de template "[…]" não vão ao ar
+      return `<p>${inner}</p>`
+    }
+    case 'heading': {
+      const t = textOf(n)
+      const id = slugId(t, ctx.usedIds)
+      const level = Number(String(n.tag).slice(1)) || 2
+      if (level <= 3) ctx.headings.push({ id, text: t, level })
+      return `<${n.tag} id="${id}">${renderChildren(n, ctx)}</${n.tag}>`
+    }
+    case 'quote':
+      return `<blockquote>${renderChildren(n, ctx)}</blockquote>`
+    case 'list': {
+      const tag = n.listType === 'number' ? 'ol' : 'ul'
+      return `<${tag}>${renderChildren(n, ctx)}</${tag}>`
+    }
+    case 'listitem':
+      return `<li>${renderChildren(n, ctx)}</li>`
+    case 'link':
+    case 'autolink': {
+      const href = linkHref(n, ctx)
+      const external = /^https?:/.test(href)
+      const rels: string[] = n.fields?.rel ?? []
+      const sponsored = rels.includes('sponsored')
+      if (sponsored) ctx.sponsored = true
+      const rel = [...new Set([...rels, ...(external ? ['noopener'] : [])])].join(' ')
+      return `<a href="${e(href)}"${n.fields?.newTab || external ? ' target="_blank"' : ''}${rel ? ` rel="${rel}"` : ''}>${renderChildren(n, ctx)}</a>`
+    }
+    case 'horizontalrule':
+      return '<hr>'
+    case 'upload': {
+      const m = n.value
+      if (!m || typeof m !== 'object') return ''
+      return figure(m, n.fields?.caption)
+    }
+    case 'block':
+      return renderBlock(n.fields ?? {}, ctx)
+    default:
+      return renderChildren(n, ctx)
+  }
+}
+
+export function figure(m: any, caption?: string | null, opts: { eager?: boolean; sizes?: string } = {}) {
+  const srcset = ['card', 'content', 'wide']
+    .map((k) => m.sizes?.[k])
+    .filter((s: any) => s?.url && s?.width)
+    .map((s: any) => `${mediaUrl(s.url)} ${s.width}w`)
+    .join(', ')
+  const src = mediaUrl(m.sizes?.content?.url ?? m.url)
+  const credit = m.credit
+    ? `<span class="credit">${m.creditUrl ? `<a href="${e(m.creditUrl)}" target="_blank" rel="noopener">${e(m.credit)}</a>` : e(m.credit)}</span>`
+    : ''
+  const cap = caption || credit ? `<figcaption>${caption ? `<span>${e(caption)}</span>` : ''}${credit}</figcaption>` : ''
+  return `<figure class="media"><img src="${e(src)}"${srcset ? ` srcset="${srcset}" sizes="${opts.sizes ?? '(min-width: 760px) 720px, 100vw'}"` : ''} alt="${e(m.alt)}" width="${m.width ?? ''}" height="${m.height ?? ''}" ${opts.eager ? 'fetchpriority="high" decoding="async"' : 'loading="lazy" decoding="async"'}>${cap}</figure>`
+}
+
+export function renderRichText(value: any, lk: Lookups, postPathFor: Ctx['postPathFor'] = () => undefined) {
+  const ctx: Ctx = { lk, headings: [], usedIds: new Set(), sponsored: false, postPathFor }
+  const html = value?.root ? renderNode(value.root, ctx) : ''
+  return { html, headings: ctx.headings, hasSponsored: ctx.sponsored }
+}
+
+// ——— Markdown (para /…/post.md e llms-full.txt) ———
+
+function mdChildren(n: any, lk: Lookups): string {
+  return (n?.children ?? []).map((c: any) => toMd(c, lk)).join('')
+}
+function toMd(n: any, lk: Lookups, depth = 0): string {
+  switch (n?.type) {
+    case 'root':
+      return (n.children ?? []).map((c: any) => toMd(c, lk)).filter(Boolean).join('\n\n')
+    case 'text': {
+      let t = n.text as string
+      if (n.format & FORMAT.code) t = '`' + t + '`'
+      if (n.format & FORMAT.bold) t = `**${t}**`
+      if (n.format & FORMAT.italic) t = `*${t}*`
+      return t
+    }
+    case 'linebreak':
+      return '  \n'
+    case 'paragraph': {
+      const t = mdChildren(n, lk)
+      return /^\[.*\]$/.test(t.trim()) ? '' : t
+    }
+    case 'heading':
+      return `${'#'.repeat(Number(String(n.tag).slice(1)) || 2)} ${mdChildren(n, lk)}`
+    case 'quote':
+      return `> ${mdChildren(n, lk)}`
+    case 'list':
+      return (n.children ?? [])
+        .map((li: any, i: number) => {
+          const nested = (li.children ?? []).filter((c: any) => c.type === 'list')
+          const own = (li.children ?? []).filter((c: any) => c.type !== 'list').map((c: any) => toMd(c, lk)).join('')
+          const bullet = n.listType === 'number' ? `${i + 1}.` : '-'
+          return `${'  '.repeat(depth)}${bullet} ${own}${nested.map((l: any) => '\n' + toMd(l, lk, depth + 1)).join('')}`
+        })
+        .join('\n')
+    case 'link':
+    case 'autolink':
+      return `[${mdChildren(n, lk)}](${n.fields?.url ?? ''})`
+    case 'horizontalrule':
+      return '---'
+    case 'upload':
+      return n.value?.alt ? `![${n.value.alt}](${mediaUrl(n.value?.url)})` : ''
+    case 'block': {
+      const f = n.fields ?? {}
+      const store = (id: any) => (typeof id === 'object' ? id?.name : lk.stores.get(id)?.name) ?? 'Loja'
+      if (f.blockType === 'priceTable')
+        return [
+          `**${f.title || 'Preços no Brasil'}**${f.product ? ` — ${f.product}` : ''} (pesquisa em ${formatDay(f.surveyDate)})`,
+          '',
+          '| Loja | Preço | Obs. |',
+          '|---|---|---|',
+          ...[...(f.offers ?? [])].sort((a, b) => a.price - b.price).map((o: any) => `| ${store(o.store)} | ${brl(o.price)} | ${[o.note, AVAIL[o.availability]].filter(Boolean).join(', ')} |`),
+        ].join('\n')
+      if (f.blockType === 'verdict') return (f.items ?? []).map((it: any) => `**Veredito para ${it.audience}: ${RATING[it.rating]}.** ${it.text}`).join('\n\n')
+      if (f.blockType === 'callout') return `> **${f.title || CALLOUT[f.kind]}:** ${f.text}`
+      if (f.blockType === 'topCut')
+        return [`**${f.title}**`, '', '| Pos. | Jogador(a) | Deck |', '|---|---|---|', ...(f.rows ?? []).map((r: any) => `| ${r.placement} | ${r.player} | ${r.deck} |`)].join('\n')
+      if (f.blockType === 'decklist') return `**${f.name}**\n\n\`\`\`\n${f.list}\n\`\`\``
+      if (f.blockType === 'whereToBuy') return `**${f.title || 'Onde comprar'}:** ${(f.items ?? []).map((it: any) => store(it.store) + (it.price ? ` (${brl(it.price)})` : '')).join(', ')}`
+      if (f.blockType === 'youtube') return `[Vídeo: ${f.title}](${f.url})`
+      return ''
+    }
+    default:
+      return mdChildren(n, lk)
+  }
+}
+
+export const richTextToMarkdown = (value: any, lk: Lookups) => (value?.root ? toMd(value.root, lk).replace(/\n{3,}/g, '\n\n').trim() : '')
+
+export const plainText = (value: any) => (value?.root?.children ?? []).map(textOf).join(' ')

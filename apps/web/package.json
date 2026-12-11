@@ -1,0 +1,23 @@
+{
+  "name": "web",
+  "type": "module",
+  "private": true,
+  "description": "Site público do blog (Astro, HTML estático)",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build && pagefind --site dist --output-subdir _pagefind",
+    "preview": "astro preview",
+    "check": "astro check"
+  },
+  "dependencies": {
+    "@astrojs/rss": "^4.0.20",
+    "@astrojs/sitemap": "^3.7.7",
+    "@pagefind/default-ui": "^1.6.0",
+    "astro": "7.5.0",
+    "pagefind": "^1.6.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "typescript": "5.7.3"
+  }
+}
