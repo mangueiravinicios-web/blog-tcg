@@ -152,75 +152,7 @@ export const runSeed = async (payload: Payload, opts: SeedOptions) => {
   const ctx = { context: { internalPublish: true, skipRebuild: true } }
   const survey = '2026-12-11T13:00:00.000Z'
 
-  await upsert(
-    'posts',
-    { slug: { equals: 'baralho-batalha-de-liga-mega-greninja-ex-preco-brasil' } },
-    {
-      title: 'Baralho Batalha de Liga Mega Greninja ex chega hoje ao Brasil — e o preço varia de R$ 109 a R$ 180',
-      slug: 'baralho-batalha-de-liga-mega-greninja-ex-preco-brasil',
-      generateSlug: false,
-      dek: 'O deck pronto de Mega Greninja ex já está à venda no Brasil. O menor preço encontrado foi R$ 109,00 na MYP Cards; no varejo tradicional ele passa de R$ 164,90.',
-      format: 'lancamento',
-      category: cat['Lançamentos'].id,
-      tags: [tGreninja.id, tBatalha.id],
-      authors: [admin.id],
-      featured: true,
-      editorialStatus: 'publicado',
-      _status: 'published',
-      publishedAt: '2026-12-11T12:00:00.000Z',
-      dataAsOf: survey,
-      content: root(
-        h('h2', 'O que é'),
-        p('O Baralho Batalha de Liga é a linha de decks prontos para torneio da The Pokémon Company: 60 cartas já otimizadas, pensadas para quem quer competir sem montar a lista carta a carta. A versão de Mega Greninja ex chega hoje às lojas brasileiras.'),
-        h('h2', 'O que vem na caixa'),
-        ul([
-          'Deck de 60 cartas pronto para jogar',
-          '3 cartas de Mega Greninja ex e 2 de Mega Starmie ex',
-          '1 Meowth ex',
-          'Acessórios: protetores, marcadores de dano, moeda e caixa de deck',
-          'Código para desbloquear o deck no Pokémon TCG Live',
-        ]),
-        h('h2', 'Quanto custa no Brasil'),
-        block('priceTable', {
-          title: 'Preços no Brasil',
-          product: 'Baralho Batalha de Liga Mega Greninja ex',
-          surveyDate: survey,
-          offers: [
-            { store: store['MYP Cards'].id, price: 109, availability: 'em-estoque', url: 'https://mypcards.com' },
-            { store: store['Papelaria Iguapel'].id, price: 109.9, availability: 'em-estoque' },
-            { store: store['Collecta TCG'].id, price: 119.9, note: 'no Pix', availability: 'em-estoque' },
-            { store: store['Action New'].id, price: 124.9, note: 'no Pix', availability: 'em-estoque' },
-            { store: store['Varejo (média)'].id, price: 164.9, note: 'a partir de', availability: 'em-estoque' },
-          ],
-          footnote: 'Preços sem frete, consultados na manhã de 11/12/2026.',
-        }),
-        h('h2', 'Veredito'),
-        block('verdict', {
-          items: [
-            { audience: 'Jogador', rating: 'vale', text: 'Por até R$ 120, é uma das formas mais baratas de entrar no competitivo com um deck coeso, e as três cópias de Mega Greninja ex já justificam a compra.' },
-            { audience: 'Colecionador', rating: 'depende', text: 'As cartas não têm arte exclusiva; vale pela caixa lacrada apenas se você coleciona produtos selados da linha.' },
-          ],
-        }),
-        block('whereToBuy', {
-          title: 'Onde comprar',
-          items: [
-            { store: store['MYP Cards'].id, price: 109, url: 'https://mypcards.com' },
-            { store: store['Amazon'].id, url: 'https://www.amazon.com.br/s?k=baralho+batalha+de+liga+greninja' },
-          ],
-        }),
-      ),
-      sources: [
-        { name: 'MYP Cards', url: 'https://mypcards.com', language: 'pt' },
-        { name: 'Papelaria Iguapel', url: 'https://www.iguapel.com.br', language: 'pt' },
-        { name: 'Copag', url: 'https://www.copag.com.br', language: 'pt' },
-      ],
-      faq: [
-        { question: 'Quanto custa o Baralho Batalha de Liga Mega Greninja ex no Brasil?', answer: 'Entre R$ 109,00 e R$ 180,00, segundo pesquisa de 11/12/2026. O menor preço foi na MYP Cards (R$ 109,00).' },
-        { question: 'O deck vem pronto para torneio?', answer: 'Sim. São 60 cartas prontas para jogar, com 3 Mega Greninja ex, 2 Mega Starmie ex e 1 Meowth ex.' },
-      ],
-    },
-    ctx,
-  )
+  // O post do Mega Greninja ex agora é um rascunho real em rascunhos/ (importado pelo fluxo normal).
 
   await upsert(
     'posts',
