@@ -29,11 +29,11 @@ export const runSeed = async (payload: Payload, opts: SeedOptions) => {
     {
       email,
       password,
-      name: 'Vinicios Mangueira',
+      name: 'Vini Mangueira',
       roles: ['admin'],
       showAsAuthor: true,
       jobTitle: 'Editor-chefe',
-      bio: 'Jogador e colecionador de Pokémon TCG, operador de transmissões ao vivo e criador de conteúdo no YouTube. Escreve sobre lançamentos, competitivo e mercado brasileiro.',
+      bio: 'Operador de broadcast que há três anos trabalha na transmissão do Internacional Latino-Americano de Pokémon TCG em São Paulo. Cresceu com Pokémon na TV aberta, teve carta falsa na infância e só comprou as originais depois de começar a trabalhar. Hoje joga para evoluir no competitivo, coleciona com o pé no chão e escreve sobre lançamentos, preços e meta para quem está chegando.',
     },
   )
   await upsert(
@@ -103,7 +103,11 @@ export const runSeed = async (payload: Payload, opts: SeedOptions) => {
       title: 'Sobre',
       summary: 'Quem faz o blog, como trabalhamos e por que dá para confiar no que publicamos.',
       content: root(
-        p('Somos um blog de notícias de Pokémon TCG feito no Brasil, para quem joga e para quem coleciona. Cobrimos lançamentos com preços em reais por loja, resultados e meta do competitivo, mercado e colecionismo — com o mesmo cuidado para os dois lados do hobby.'),
+        p('Somos um blog de notícias de Pokémon TCG feito no Brasil, para quem joga e para quem coleciona. Cobrimos lançamentos com preços em reais por loja, resultados e meta do competitivo, mercado e colecionismo, com o mesmo cuidado para os dois lados do hobby.'),
+        h('h2', 'Quem escreve'),
+        p('O blog é editado por Vini Mangueira, operador de broadcast em São Paulo. A paixão começou cedo, com o anime na TV aberta e os primeiros filmes no cinema. Na infância, na periferia, carta original era cara demais: as primeiras foram falsas. As originais vieram só depois do primeiro emprego, e com elas a vontade de entender preço, lançamento e onde comprar sem pagar caro.'),
+        p('Há três anos o Vini trabalha na transmissão do Internacional Latino-Americano de Pokémon TCG, em São Paulo. Foi vendo de perto famílias, crianças e grupos de amigos competindo com respeito que ele decidiu levar o jogo a sério. Hoje joga para evoluir, prefere decks fora do óbvio e coleciona sem exagero, porque sabe que dá para gastar sem fim.'),
+        p('É desse lugar que o blog fala: de quem está aprendendo, conta cada real e quer saber se um produto vale a pena antes de comprar.'),
         h('h2', 'Como produzimos'),
         p('Monitoramos fontes oficiais, lojas e a comunidade em vários idiomas. Cada notícia é reescrita do zero, com as fontes citadas no fim e a data da pesquisa de preços. Rumores e vazamentos levam um selo próprio e nunca se misturam com informação oficial. Nenhum texto é publicado sem revisão humana.'),
         h('h2', 'Independência'),
