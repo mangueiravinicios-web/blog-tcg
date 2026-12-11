@@ -23,6 +23,7 @@ import { SiteSettings } from './globals/SiteSettings'
 import { isAdmin } from './lib/access'
 import { rebuildOnChange, rebuildOnDelete } from './lib/hooks'
 import { publishDuePosts } from './lib/publishDue'
+import { seedIfEmpty } from './lib/seed'
 import { richTextEditor } from './lexical'
 import { migrations } from './migrations'
 
@@ -59,6 +60,8 @@ export default buildConfig({
   typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },
   db: postgresAdapter({
     pool: { connectionString: process.env.DATABASE_URL || '', max: isServerless ? 3 : 10 },
+    // Schema próprio: o blog pode dividir um projeto Supabase com outros apps sem se misturar
+    schemaName: 'blog',
     // Em produção, rode migrações (pnpm payload migrate) em vez de push automático
     push: process.env.NODE_ENV !== 'production',
     prodMigrations: migrations,
@@ -124,6 +127,7 @@ export default buildConfig({
       : []),
   ],
   onInit: async (payload) => {
+    await seedIfEmpty(payload).catch((err) => payload.logger.error({ err, msg: '[seed] falhou' }))
     // Fora de ambientes serverless (dev local, VPS) o próprio servidor publica os agendados.
     if (!isServerless && process.env.DISABLE_INTERNAL_SCHEDULER !== 'true') {
       setInterval(() => {

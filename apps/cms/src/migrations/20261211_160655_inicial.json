@@ -2,9 +2,9 @@
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "public.posts_sources": {
+    "blog.posts_sources": {
       "name": "posts_sources",
-      "schema": "",
+      "schema": "blog",
       "columns": {
         "_order": {
           "name": "_order",
@@ -39,7 +39,7 @@
         "language": {
           "name": "language",
           "type": "enum_posts_sources_language",
-          "typeSchema": "public",
+          "typeSchema": "blog",
           "primaryKey": false,
           "notNull": false,
           "default": "'pt'"
@@ -82,6 +82,7 @@
           "name": "posts_sources_parent_id_fk",
           "tableFrom": "posts_sources",
           "tableTo": "posts",
+          "schemaTo": "blog",
           "columnsFrom": [
             "_parent_id"
           ],
@@ -98,9 +99,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.posts_faq": {
+    "blog.posts_faq": {
       "name": "posts_faq",
-      "schema": "",
+      "schema": "blog",
       "columns": {
         "_order": {
           "name": "_order",
@@ -170,6 +171,7 @@
           "name": "posts_faq_parent_id_fk",
           "tableFrom": "posts_faq",
           "tableTo": "posts",
+          "schemaTo": "blog",
           "columnsFrom": [
             "_parent_id"
           ],
@@ -186,9 +188,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.posts": {
+    "blog.posts": {
       "name": "posts",
-      "schema": "",
+      "schema": "blog",
       "columns": {
         "id": {
           "name": "id",
@@ -229,7 +231,7 @@
         "origin": {
           "name": "origin",
           "type": "enum_posts_origin",
-          "typeSchema": "public",
+          "typeSchema": "blog",
           "primaryKey": false,
           "notNull": false,
           "default": "'manual'"
@@ -249,7 +251,7 @@
         "editorial_status": {
           "name": "editorial_status",
           "type": "enum_posts_editorial_status",
-          "typeSchema": "public",
+          "typeSchema": "blog",
           "primaryKey": false,
           "notNull": false,
           "default": "'rascunho'"
@@ -263,7 +265,7 @@
         "scheduledfor_tz": {
           "name": "scheduledfor_tz",
           "type": "enum_posts_scheduledfor_tz",
-          "typeSchema": "public",
+          "typeSchema": "blog",
           "primaryKey": false,
           "notNull": false,
           "default": "'America/Sao_Paulo'"
@@ -271,7 +273,7 @@
         "format": {
           "name": "format",
           "type": "enum_posts_format",
-          "typeSchema": "public",
+          "typeSchema": "blog",
           "primaryKey": false,
           "notNull": false,
           "default": "'noticia'"
@@ -377,7 +379,7 @@
         "_status": {
           "name": "_status",
           "type": "enum_posts_status",
-          "typeSchema": "public",
+          "typeSchema": "blog",
           "primaryKey": false,
           "notNull": false,
           "default": "'draft'"
@@ -561,6 +563,7 @@
           "name": "posts_hero_image_id_media_id_fk",
           "tableFrom": "posts",
           "tableTo": "media",
+          "schemaTo": "blog",
           "columnsFrom": [
             "hero_image_id"
           ],
@@ -574,6 +577,7 @@
           "name": "posts_category_id_categories_id_fk",
           "tableFrom": "posts",
           "tableTo": "categories",
+          "schemaTo": "blog",
           "columnsFrom": [
             "category_id"
           ],
@@ -587,6 +591,7 @@
           "name": "posts_meta_image_id_media_id_fk",
           "tableFrom": "posts",
           "tableTo": "media",
+          "schemaTo": "blog",
           "columnsFrom": [
             "meta_image_id"
           ],
@@ -603,9 +608,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.posts_rels": {
+    "blog.posts_rels": {
       "name": "posts_rels",
-      "schema": "",
+      "schema": "blog",
       "columns": {
         "id": {
           "name": "id",
@@ -726,6 +731,7 @@
           "name": "posts_rels_parent_fk",
           "tableFrom": "posts_rels",
           "tableTo": "posts",
+          "schemaTo": "blog",
           "columnsFrom": [
             "parent_id"
           ],
@@ -739,6 +745,7 @@
           "name": "posts_rels_tags_fk",
           "tableFrom": "posts_rels",
           "tableTo": "tags",
+          "schemaTo": "blog",
           "columnsFrom": [
             "tags_id"
           ],
@@ -752,6 +759,7 @@
           "name": "posts_rels_users_fk",
           "tableFrom": "posts_rels",
           "tableTo": "users",
+          "schemaTo": "blog",
           "columnsFrom": [
             "users_id"
           ],
@@ -768,9 +776,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public._posts_v_version_sources": {
+    "blog._posts_v_version_sources": {
       "name": "_posts_v_version_sources",
-      "schema": "",
+      "schema": "blog",
       "columns": {
         "_order": {
           "name": "_order",
@@ -805,7 +813,7 @@
         "language": {
           "name": "language",
           "type": "enum__posts_v_version_sources_language",
-          "typeSchema": "public",
+          "typeSchema": "blog",
           "primaryKey": false,
           "notNull": false,
           "default": "'pt'"
@@ -854,6 +862,7 @@
           "name": "_posts_v_version_sources_parent_id_fk",
           "tableFrom": "_posts_v_version_sources",
           "tableTo": "_posts_v",
+          "schemaTo": "blog",
           "columnsFrom": [
             "_parent_id"
           ],
@@ -870,9 +879,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public._posts_v_version_faq": {
+    "blog._posts_v_version_faq": {
       "name": "_posts_v_version_faq",
-      "schema": "",
+      "schema": "blog",
       "columns": {
         "_order": {
           "name": "_order",
@@ -948,6 +957,7 @@
           "name": "_posts_v_version_faq_parent_id_fk",
           "tableFrom": "_posts_v_version_faq",
           "tableTo": "_posts_v",
+          "schemaTo": "blog",
           "columnsFrom": [
             "_parent_id"
           ],
@@ -964,9 +974,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public._posts_v": {
+    "blog._posts_v": {
       "name": "_posts_v",
-      "schema": "",
+      "schema": "blog",
       "columns": {
         "id": {
           "name": "id",
@@ -1013,7 +1023,7 @@
         "version_origin": {
           "name": "version_origin",
           "type": "enum__posts_v_version_origin",
-          "typeSchema": "public",
+          "typeSchema": "blog",
           "primaryKey": false,
           "notNull": false,
           "default": "'manual'"
@@ -1033,7 +1043,7 @@
         "version_editorial_status": {
           "name": "version_editorial_status",
           "type": "enum__posts_v_version_editorial_status",
-          "typeSchema": "public",
+          "typeSchema": "blog",
           "primaryKey": false,
           "notNull": false,
           "default": "'rascunho'"
@@ -1047,7 +1057,7 @@
         "version_scheduledfor_tz": {
           "name": "version_scheduledfor_tz",
           "type": "enum__posts_v_version_scheduledfor_tz",
-          "typeSchema": "public",
+          "typeSchema": "blog",
           "primaryKey": false,
           "notNull": false,
           "default": "'America/Sao_Paulo'"
@@ -1055,7 +1065,7 @@
         "version_format": {
           "name": "version_format",
           "type": "enum__posts_v_version_format",
-          "typeSchema": "public",
+          "typeSchema": "blog",
           "primaryKey": false,
           "notNull": false,
           "default": "'noticia'"
@@ -1159,7 +1169,7 @@
         "version__status": {
           "name": "version__status",
           "type": "enum__posts_v_version_status",
-          "typeSchema": "public",
+          "typeSchema": "blog",
           "primaryKey": false,
           "notNull": false,
           "default": "'draft'"
@@ -1444,6 +1454,7 @@
           "name": "_posts_v_parent_id_posts_id_fk",
           "tableFrom": "_posts_v",
           "tableTo": "posts",
+          "schemaTo": "blog",
           "columnsFrom": [
             "parent_id"
           ],
@@ -1457,6 +1468,7 @@
           "name": "_posts_v_version_hero_image_id_media_id_fk",
           "tableFrom": "_posts_v",
           "tableTo": "media",
+          "schemaTo": "blog",
           "columnsFrom": [
             "version_hero_image_id"
           ],
@@ -1470,6 +1482,7 @@
           "name": "_posts_v_version_category_id_categories_id_fk",
           "tableFrom": "_posts_v",
           "tableTo": "categories",
+          "schemaTo": "blog",
           "columnsFrom": [
             "version_category_id"
           ],
@@ -1483,6 +1496,7 @@
           "name": "_posts_v_version_meta_image_id_media_id_fk",
           "tableFrom": "_posts_v",
           "tableTo": "media",
+          "schemaTo": "blog",
           "columnsFrom": [
             "version_meta_image_id"
           ],
@@ -1499,9 +1513,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public._posts_v_rels": {
+    "blog._posts_v_rels": {
       "name": "_posts_v_rels",
-      "schema": "",
+      "schema": "blog",
       "columns": {
         "id": {
           "name": "id",
@@ -1622,6 +1636,7 @@
           "name": "_posts_v_rels_parent_fk",
           "tableFrom": "_posts_v_rels",
           "tableTo": "_posts_v",
+          "schemaTo": "blog",
           "columnsFrom": [
             "parent_id"
           ],
@@ -1635,6 +1650,7 @@
           "name": "_posts_v_rels_tags_fk",
           "tableFrom": "_posts_v_rels",
           "tableTo": "tags",
+          "schemaTo": "blog",
           "columnsFrom": [
             "tags_id"
           ],
@@ -1648,6 +1664,7 @@
           "name": "_posts_v_rels_users_fk",
           "tableFrom": "_posts_v_rels",
           "tableTo": "users",
+          "schemaTo": "blog",
           "columnsFrom": [
             "users_id"
           ],
@@ -1664,9 +1681,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.categories": {
+    "blog.categories": {
       "name": "categories",
-      "schema": "",
+      "schema": "blog",
       "columns": {
         "id": {
           "name": "id",
@@ -1782,9 +1799,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.tags": {
+    "blog.tags": {
       "name": "tags",
-      "schema": "",
+      "schema": "blog",
       "columns": {
         "id": {
           "name": "id",
@@ -1814,7 +1831,7 @@
         "kind": {
           "name": "kind",
           "type": "enum_tags_kind",
-          "typeSchema": "public",
+          "typeSchema": "blog",
           "primaryKey": false,
           "notNull": false,
           "default": "'outro'"
@@ -1894,9 +1911,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.pages": {
+    "blog.pages": {
       "name": "pages",
-      "schema": "",
+      "schema": "blog",
       "columns": {
         "id": {
           "name": "id",
@@ -1984,7 +2001,7 @@
         "_status": {
           "name": "_status",
           "type": "enum_pages_status",
-          "typeSchema": "public",
+          "typeSchema": "blog",
           "primaryKey": false,
           "notNull": false,
           "default": "'draft'"
@@ -2072,6 +2089,7 @@
           "name": "pages_meta_image_id_media_id_fk",
           "tableFrom": "pages",
           "tableTo": "media",
+          "schemaTo": "blog",
           "columnsFrom": [
             "meta_image_id"
           ],
@@ -2088,9 +2106,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public._pages_v": {
+    "blog._pages_v": {
       "name": "_pages_v",
-      "schema": "",
+      "schema": "blog",
       "columns": {
         "id": {
           "name": "id",
@@ -2182,7 +2200,7 @@
         "version__status": {
           "name": "version__status",
           "type": "enum__pages_v_version_status",
-          "typeSchema": "public",
+          "typeSchema": "blog",
           "primaryKey": false,
           "notNull": false,
           "default": "'draft'"
@@ -2350,6 +2368,7 @@
           "name": "_pages_v_parent_id_pages_id_fk",
           "tableFrom": "_pages_v",
           "tableTo": "pages",
+          "schemaTo": "blog",
           "columnsFrom": [
             "parent_id"
           ],
@@ -2363,6 +2382,7 @@
           "name": "_pages_v_version_meta_image_id_media_id_fk",
           "tableFrom": "_pages_v",
           "tableTo": "media",
+          "schemaTo": "blog",
           "columnsFrom": [
             "version_meta_image_id"
           ],
@@ -2379,9 +2399,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.media": {
+    "blog.media": {
       "name": "media",
-      "schema": "",
+      "schema": "blog",
       "columns": {
         "id": {
           "name": "id",
@@ -2785,9 +2805,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.stores": {
+    "blog.stores": {
       "name": "stores",
-      "schema": "",
+      "schema": "blog",
       "columns": {
         "id": {
           "name": "id",
@@ -2810,7 +2830,7 @@
         "kind": {
           "name": "kind",
           "type": "enum_stores_kind",
-          "typeSchema": "public",
+          "typeSchema": "blog",
           "primaryKey": false,
           "notNull": false,
           "default": "'loja'"
@@ -2884,9 +2904,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.affiliate_links": {
+    "blog.affiliate_links": {
       "name": "affiliate_links",
-      "schema": "",
+      "schema": "blog",
       "columns": {
         "id": {
           "name": "id",
@@ -2928,7 +2948,7 @@
         "program": {
           "name": "program",
           "type": "enum_affiliate_links_program",
-          "typeSchema": "public",
+          "typeSchema": "blog",
           "primaryKey": false,
           "notNull": false,
           "default": "'nenhum'"
@@ -3015,6 +3035,7 @@
           "name": "affiliate_links_store_id_stores_id_fk",
           "tableFrom": "affiliate_links",
           "tableTo": "stores",
+          "schemaTo": "blog",
           "columnsFrom": [
             "store_id"
           ],
@@ -3031,9 +3052,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.users_roles": {
+    "blog.users_roles": {
       "name": "users_roles",
-      "schema": "",
+      "schema": "blog",
       "columns": {
         "order": {
           "name": "order",
@@ -3050,7 +3071,7 @@
         "value": {
           "name": "value",
           "type": "enum_users_roles",
-          "typeSchema": "public",
+          "typeSchema": "blog",
           "primaryKey": false,
           "notNull": false
         },
@@ -3098,6 +3119,7 @@
           "name": "users_roles_parent_fk",
           "tableFrom": "users_roles",
           "tableTo": "users",
+          "schemaTo": "blog",
           "columnsFrom": [
             "parent_id"
           ],
@@ -3114,9 +3136,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.users_links": {
+    "blog.users_links": {
       "name": "users_links",
-      "schema": "",
+      "schema": "blog",
       "columns": {
         "_order": {
           "name": "_order",
@@ -3186,6 +3208,7 @@
           "name": "users_links_parent_id_fk",
           "tableFrom": "users_links",
           "tableTo": "users",
+          "schemaTo": "blog",
           "columnsFrom": [
             "_parent_id"
           ],
@@ -3202,9 +3225,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.users_sessions": {
+    "blog.users_sessions": {
       "name": "users_sessions",
-      "schema": "",
+      "schema": "blog",
       "columns": {
         "_order": {
           "name": "_order",
@@ -3274,6 +3297,7 @@
           "name": "users_sessions_parent_id_fk",
           "tableFrom": "users_sessions",
           "tableTo": "users",
+          "schemaTo": "blog",
           "columnsFrom": [
             "_parent_id"
           ],
@@ -3290,9 +3314,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.users": {
+    "blog.users": {
       "name": "users",
-      "schema": "",
+      "schema": "blog",
       "columns": {
         "id": {
           "name": "id",
@@ -3508,6 +3532,7 @@
           "name": "users_avatar_id_media_id_fk",
           "tableFrom": "users",
           "tableTo": "media",
+          "schemaTo": "blog",
           "columnsFrom": [
             "avatar_id"
           ],
@@ -3524,9 +3549,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.redirects": {
+    "blog.redirects": {
       "name": "redirects",
-      "schema": "",
+      "schema": "blog",
       "columns": {
         "id": {
           "name": "id",
@@ -3543,7 +3568,7 @@
         "to_type": {
           "name": "to_type",
           "type": "enum_redirects_to_type",
-          "typeSchema": "public",
+          "typeSchema": "blog",
           "primaryKey": false,
           "notNull": false,
           "default": "'reference'"
@@ -3623,9 +3648,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.redirects_rels": {
+    "blog.redirects_rels": {
       "name": "redirects_rels",
-      "schema": "",
+      "schema": "blog",
       "columns": {
         "id": {
           "name": "id",
@@ -3746,6 +3771,7 @@
           "name": "redirects_rels_parent_fk",
           "tableFrom": "redirects_rels",
           "tableTo": "redirects",
+          "schemaTo": "blog",
           "columnsFrom": [
             "parent_id"
           ],
@@ -3759,6 +3785,7 @@
           "name": "redirects_rels_posts_fk",
           "tableFrom": "redirects_rels",
           "tableTo": "posts",
+          "schemaTo": "blog",
           "columnsFrom": [
             "posts_id"
           ],
@@ -3772,6 +3799,7 @@
           "name": "redirects_rels_pages_fk",
           "tableFrom": "redirects_rels",
           "tableTo": "pages",
+          "schemaTo": "blog",
           "columnsFrom": [
             "pages_id"
           ],
@@ -3788,9 +3816,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.payload_kv": {
+    "blog.payload_kv": {
       "name": "payload_kv",
-      "schema": "",
+      "schema": "blog",
       "columns": {
         "id": {
           "name": "id",
@@ -3835,9 +3863,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.payload_locked_documents": {
+    "blog.payload_locked_documents": {
       "name": "payload_locked_documents",
-      "schema": "",
+      "schema": "blog",
       "columns": {
         "id": {
           "name": "id",
@@ -3920,9 +3948,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.payload_locked_documents_rels": {
+    "blog.payload_locked_documents_rels": {
       "name": "payload_locked_documents_rels",
-      "schema": "",
+      "schema": "blog",
       "columns": {
         "id": {
           "name": "id",
@@ -4190,6 +4218,7 @@
           "name": "payload_locked_documents_rels_parent_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "payload_locked_documents",
+          "schemaTo": "blog",
           "columnsFrom": [
             "parent_id"
           ],
@@ -4203,6 +4232,7 @@
           "name": "payload_locked_documents_rels_posts_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "posts",
+          "schemaTo": "blog",
           "columnsFrom": [
             "posts_id"
           ],
@@ -4216,6 +4246,7 @@
           "name": "payload_locked_documents_rels_categories_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "categories",
+          "schemaTo": "blog",
           "columnsFrom": [
             "categories_id"
           ],
@@ -4229,6 +4260,7 @@
           "name": "payload_locked_documents_rels_tags_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "tags",
+          "schemaTo": "blog",
           "columnsFrom": [
             "tags_id"
           ],
@@ -4242,6 +4274,7 @@
           "name": "payload_locked_documents_rels_pages_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "pages",
+          "schemaTo": "blog",
           "columnsFrom": [
             "pages_id"
           ],
@@ -4255,6 +4288,7 @@
           "name": "payload_locked_documents_rels_media_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "media",
+          "schemaTo": "blog",
           "columnsFrom": [
             "media_id"
           ],
@@ -4268,6 +4302,7 @@
           "name": "payload_locked_documents_rels_stores_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "stores",
+          "schemaTo": "blog",
           "columnsFrom": [
             "stores_id"
           ],
@@ -4281,6 +4316,7 @@
           "name": "payload_locked_documents_rels_affiliate_links_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "affiliate_links",
+          "schemaTo": "blog",
           "columnsFrom": [
             "affiliate_links_id"
           ],
@@ -4294,6 +4330,7 @@
           "name": "payload_locked_documents_rels_users_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "users",
+          "schemaTo": "blog",
           "columnsFrom": [
             "users_id"
           ],
@@ -4307,6 +4344,7 @@
           "name": "payload_locked_documents_rels_redirects_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "redirects",
+          "schemaTo": "blog",
           "columnsFrom": [
             "redirects_id"
           ],
@@ -4323,9 +4361,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.payload_preferences": {
+    "blog.payload_preferences": {
       "name": "payload_preferences",
-      "schema": "",
+      "schema": "blog",
       "columns": {
         "id": {
           "name": "id",
@@ -4414,9 +4452,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.payload_preferences_rels": {
+    "blog.payload_preferences_rels": {
       "name": "payload_preferences_rels",
-      "schema": "",
+      "schema": "blog",
       "columns": {
         "id": {
           "name": "id",
@@ -4516,6 +4554,7 @@
           "name": "payload_preferences_rels_parent_fk",
           "tableFrom": "payload_preferences_rels",
           "tableTo": "payload_preferences",
+          "schemaTo": "blog",
           "columnsFrom": [
             "parent_id"
           ],
@@ -4529,6 +4568,7 @@
           "name": "payload_preferences_rels_users_fk",
           "tableFrom": "payload_preferences_rels",
           "tableTo": "users",
+          "schemaTo": "blog",
           "columnsFrom": [
             "users_id"
           ],
@@ -4545,9 +4585,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.payload_migrations": {
+    "blog.payload_migrations": {
       "name": "payload_migrations",
-      "schema": "",
+      "schema": "blog",
       "columns": {
         "id": {
           "name": "id",
@@ -4621,9 +4661,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.site_settings_socials": {
+    "blog.site_settings_socials": {
       "name": "site_settings_socials",
-      "schema": "",
+      "schema": "blog",
       "columns": {
         "_order": {
           "name": "_order",
@@ -4646,7 +4686,7 @@
         "network": {
           "name": "network",
           "type": "enum_site_settings_socials_network",
-          "typeSchema": "public",
+          "typeSchema": "blog",
           "primaryKey": false,
           "notNull": true
         },
@@ -4694,6 +4734,7 @@
           "name": "site_settings_socials_parent_id_fk",
           "tableFrom": "site_settings_socials",
           "tableTo": "site_settings",
+          "schemaTo": "blog",
           "columnsFrom": [
             "_parent_id"
           ],
@@ -4710,9 +4751,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.site_settings": {
+    "blog.site_settings": {
       "name": "site_settings",
-      "schema": "",
+      "schema": "blog",
       "columns": {
         "id": {
           "name": "id",
@@ -4861,6 +4902,7 @@
           "name": "site_settings_logo_id_media_id_fk",
           "tableFrom": "site_settings",
           "tableTo": "media",
+          "schemaTo": "blog",
           "columnsFrom": [
             "logo_id"
           ],
@@ -4874,6 +4916,7 @@
           "name": "site_settings_default_og_image_id_media_id_fk",
           "tableFrom": "site_settings",
           "tableTo": "media",
+          "schemaTo": "blog",
           "columnsFrom": [
             "default_og_image_id"
           ],
@@ -4890,9 +4933,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.affiliates_rules": {
+    "blog.affiliates_rules": {
       "name": "affiliates_rules",
-      "schema": "",
+      "schema": "blog",
       "columns": {
         "_order": {
           "name": "_order",
@@ -4968,6 +5011,7 @@
           "name": "affiliates_rules_parent_id_fk",
           "tableFrom": "affiliates_rules",
           "tableTo": "affiliates",
+          "schemaTo": "blog",
           "columnsFrom": [
             "_parent_id"
           ],
@@ -4984,9 +5028,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.affiliates": {
+    "blog.affiliates": {
       "name": "affiliates",
-      "schema": "",
+      "schema": "blog",
       "columns": {
         "id": {
           "name": "id",
@@ -5030,9 +5074,9 @@
     }
   },
   "enums": {
-    "public.enum_posts_sources_language": {
+    "blog.enum_posts_sources_language": {
       "name": "enum_posts_sources_language",
-      "schema": "public",
+      "schema": "blog",
       "values": [
         "pt",
         "en",
@@ -5041,18 +5085,18 @@
         "outro"
       ]
     },
-    "public.enum_posts_origin": {
+    "blog.enum_posts_origin": {
       "name": "enum_posts_origin",
-      "schema": "public",
+      "schema": "blog",
       "values": [
         "manual",
         "agente",
         "arquivo"
       ]
     },
-    "public.enum_posts_editorial_status": {
+    "blog.enum_posts_editorial_status": {
       "name": "enum_posts_editorial_status",
-      "schema": "public",
+      "schema": "blog",
       "values": [
         "rascunho",
         "revisao",
@@ -5061,16 +5105,16 @@
         "publicado"
       ]
     },
-    "public.enum_posts_scheduledfor_tz": {
+    "blog.enum_posts_scheduledfor_tz": {
       "name": "enum_posts_scheduledfor_tz",
-      "schema": "public",
+      "schema": "blog",
       "values": [
         "America/Sao_Paulo"
       ]
     },
-    "public.enum_posts_format": {
+    "blog.enum_posts_format": {
       "name": "enum_posts_format",
-      "schema": "public",
+      "schema": "blog",
       "values": [
         "lancamento",
         "torneio",
@@ -5081,17 +5125,17 @@
         "noticia"
       ]
     },
-    "public.enum_posts_status": {
+    "blog.enum_posts_status": {
       "name": "enum_posts_status",
-      "schema": "public",
+      "schema": "blog",
       "values": [
         "draft",
         "published"
       ]
     },
-    "public.enum__posts_v_version_sources_language": {
+    "blog.enum__posts_v_version_sources_language": {
       "name": "enum__posts_v_version_sources_language",
-      "schema": "public",
+      "schema": "blog",
       "values": [
         "pt",
         "en",
@@ -5100,18 +5144,18 @@
         "outro"
       ]
     },
-    "public.enum__posts_v_version_origin": {
+    "blog.enum__posts_v_version_origin": {
       "name": "enum__posts_v_version_origin",
-      "schema": "public",
+      "schema": "blog",
       "values": [
         "manual",
         "agente",
         "arquivo"
       ]
     },
-    "public.enum__posts_v_version_editorial_status": {
+    "blog.enum__posts_v_version_editorial_status": {
       "name": "enum__posts_v_version_editorial_status",
-      "schema": "public",
+      "schema": "blog",
       "values": [
         "rascunho",
         "revisao",
@@ -5120,16 +5164,16 @@
         "publicado"
       ]
     },
-    "public.enum__posts_v_version_scheduledfor_tz": {
+    "blog.enum__posts_v_version_scheduledfor_tz": {
       "name": "enum__posts_v_version_scheduledfor_tz",
-      "schema": "public",
+      "schema": "blog",
       "values": [
         "America/Sao_Paulo"
       ]
     },
-    "public.enum__posts_v_version_format": {
+    "blog.enum__posts_v_version_format": {
       "name": "enum__posts_v_version_format",
-      "schema": "public",
+      "schema": "blog",
       "values": [
         "lancamento",
         "torneio",
@@ -5140,17 +5184,17 @@
         "noticia"
       ]
     },
-    "public.enum__posts_v_version_status": {
+    "blog.enum__posts_v_version_status": {
       "name": "enum__posts_v_version_status",
-      "schema": "public",
+      "schema": "blog",
       "values": [
         "draft",
         "published"
       ]
     },
-    "public.enum_tags_kind": {
+    "blog.enum_tags_kind": {
       "name": "enum_tags_kind",
-      "schema": "public",
+      "schema": "blog",
       "values": [
         "colecao",
         "deck",
@@ -5160,25 +5204,25 @@
         "outro"
       ]
     },
-    "public.enum_pages_status": {
+    "blog.enum_pages_status": {
       "name": "enum_pages_status",
-      "schema": "public",
+      "schema": "blog",
       "values": [
         "draft",
         "published"
       ]
     },
-    "public.enum__pages_v_version_status": {
+    "blog.enum__pages_v_version_status": {
       "name": "enum__pages_v_version_status",
-      "schema": "public",
+      "schema": "blog",
       "values": [
         "draft",
         "published"
       ]
     },
-    "public.enum_stores_kind": {
+    "blog.enum_stores_kind": {
       "name": "enum_stores_kind",
-      "schema": "public",
+      "schema": "blog",
       "values": [
         "loja",
         "marketplace",
@@ -5186,9 +5230,9 @@
         "oficial"
       ]
     },
-    "public.enum_affiliate_links_program": {
+    "blog.enum_affiliate_links_program": {
       "name": "enum_affiliate_links_program",
-      "schema": "public",
+      "schema": "blog",
       "values": [
         "amazon",
         "shopee",
@@ -5196,26 +5240,26 @@
         "nenhum"
       ]
     },
-    "public.enum_users_roles": {
+    "blog.enum_users_roles": {
       "name": "enum_users_roles",
-      "schema": "public",
+      "schema": "blog",
       "values": [
         "admin",
         "editor",
         "agent"
       ]
     },
-    "public.enum_redirects_to_type": {
+    "blog.enum_redirects_to_type": {
       "name": "enum_redirects_to_type",
-      "schema": "public",
+      "schema": "blog",
       "values": [
         "reference",
         "custom"
       ]
     },
-    "public.enum_site_settings_socials_network": {
+    "blog.enum_site_settings_socials_network": {
       "name": "enum_site_settings_socials_network",
-      "schema": "public",
+      "schema": "blog",
       "values": [
         "instagram",
         "x",
@@ -5228,7 +5272,9 @@
       ]
     }
   },
-  "schemas": {},
+  "schemas": {
+    "blog": "blog"
+  },
   "sequences": {},
   "roles": {},
   "policies": {},
@@ -5238,6 +5284,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "eed3e9c4-d181-4fca-bf18-98c95f1cb226",
+  "id": "539b9820-7e5b-4b72-b00f-5563fc98657e",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }
