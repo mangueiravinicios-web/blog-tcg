@@ -41,6 +41,7 @@ export default buildConfig({
     user: Users.slug,
     importMap: { baseDir: path.resolve(dirname) },
     meta: { titleSuffix: ' · Painel do blog' },
+    avatar: 'default',
     dateFormat: 'dd/MM/yyyy HH:mm',
     timezones: {
       supportedTimezones: [{ label: 'Brasília (America/Sao_Paulo)', value: 'America/Sao_Paulo' }],
