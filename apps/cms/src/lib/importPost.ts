@@ -21,6 +21,8 @@ export type ImportOffer = {
 export type ImportInput = {
   externalId?: string
   title: string
+  /** Título curto para o Google (até 60 caracteres) */
+  seoTitle?: string
   dek: string
   format?: (typeof POST_FORMATS)[number]['value']
   category: string // slug ou nome da editoria
@@ -224,6 +226,7 @@ export const importPost = async (
       agentNotes: input.agentNotes,
       scheduledFor: input.scheduledFor,
       heroImage,
+      ...(input.seoTitle ? { meta: { title: input.seoTitle.slice(0, 70), description: input.dek.trim().slice(0, 160) } } : {}),
       externalId,
       origin,
       editorialStatus: 'revisao',

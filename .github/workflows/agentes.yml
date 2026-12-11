@@ -1,0 +1,62 @@
+# Agentes de pauta: coletam as fontes, reescrevem com Claude e mandam rascunhos "Em revisão" ao painel.
+# Segredos (Settings → Secrets and variables → Actions):
+#   ANTHROPIC_API_KEY   chave da API da Anthropic (console.anthropic.com)
+#   CMS_AGENT_API_KEY   chave de API do usuário "Agente de pautas" no painel
+# Variável:
+#   CMS_URL             ex.: https://blog-tcg-painel.netlify.app
+name: Agentes de pauta
+
+on:
+  schedule:
+    - cron: '10 10 * * 1-6'   # 07:10 Brasília — revelações do Japão
+    - cron: '40 11 * * 1-5'   # 08:40 — notícias (publicação da manhã)
+    - cron: '40 14 * * 1-5'   # 11:40 — notícias (almoço)
+    - cron: '40 19 * * 1-5'   # 16:40 — notícias (fim de tarde)
+  workflow_dispatch:
+    inputs:
+      job:
+        description: 'news, japan ou check-sources'
+        default: news
+      dry_run:
+        description: 'Simular sem enviar ao painel'
+        type: boolean
+        default: false
+
+concurrency:
+  group: agentes
+  cancel-in-progress: false
+
+jobs:
+  pauta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter agents...
+      - name: Escolher tarefa
+        id: job
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "job=${{ inputs.job }}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event.schedule }}" = "10 10 * * 1-6" ]; then
+            echo "job=japan" >> "$GITHUB_OUTPUT"
+          else
+            echo "job=news" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Rodar agente
+        working-directory: apps/agents
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CMS_AGENT_API_KEY: ${{ secrets.CMS_AGENT_API_KEY }}
+          CMS_URL: ${{ vars.CMS_URL }}
+        run: |
+          if [ "${{ steps.job.outputs.job }}" = "check-sources" ]; then
+            pnpm check-sources
+          else
+            pnpm exec tsx src/run.ts --job=${{ steps.job.outputs.job }} ${{ inputs.dry_run && '--dry-run' || '' }}
+          fi

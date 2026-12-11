@@ -49,3 +49,29 @@ export const importDrafts: Endpoint = {
     return Response.json({ ok: allOk, results }, { status: allOk ? 201 : 207 })
   },
 }
+
+/**
+ * POST /api/import/check — { externalIds: string[] } → { existing: string[] }
+ * Os agentes perguntam antes de gastar tokens reescrevendo uma pauta já importada.
+ */
+export const importCheck: Endpoint = {
+  path: '/import/check',
+  method: 'post',
+  handler: async (req) => {
+    if (!req.user) return Response.json({ ok: false, error: 'Não autenticado' }, { status: 401 })
+    const body = (await req.json!().catch(() => ({}))) as { externalIds?: unknown }
+    const ids = Array.isArray(body.externalIds) ? body.externalIds.filter((x): x is string => typeof x === 'string').slice(0, 500) : []
+    if (!ids.length) return Response.json({ existing: [] })
+    const found = await req.payload.find({
+      collection: 'posts',
+      where: { externalId: { in: ids } },
+      draft: true,
+      depth: 0,
+      limit: ids.length,
+      pagination: false,
+      select: { externalId: true },
+      req,
+    })
+    return Response.json({ existing: found.docs.map((d) => d.externalId).filter(Boolean) })
+  },
+}

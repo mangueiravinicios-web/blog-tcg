@@ -48,7 +48,6 @@ const rss = [{ type: 'application/rss+xml', href: '/rss.xml', title: `${site.sit
     <meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin />
     {rss.map((r) => <link rel="alternate" type={r.type} href={r.href} title={r.title} />)}
 
     <meta property="og:site_name" content={site.siteName} />

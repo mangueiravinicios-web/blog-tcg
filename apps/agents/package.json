@@ -1,0 +1,23 @@
+{
+  "name": "agents",
+  "private": true,
+  "type": "module",
+  "description": "Agentes de pauta: coletam fontes, reescrevem com Claude e enviam rascunhos ao painel",
+  "scripts": {
+    "news": "tsx src/run.ts --job=news",
+    "japan": "tsx src/run.ts --job=japan",
+    "check-sources": "tsx src/check-sources.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "@mozilla/readability": "^0.6.0",
+    "fast-xml-parser": "^5.12.1",
+    "linkedom": "^0.18.15"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.9",
+    "tsx": "4.23.15",
+    "typescript": "5.7.3"
+  }
+}

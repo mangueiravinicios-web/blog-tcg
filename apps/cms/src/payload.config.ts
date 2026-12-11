@@ -16,7 +16,7 @@ import { Posts } from './collections/Posts'
 import { Stores } from './collections/Stores'
 import { Tags } from './collections/Tags'
 import { Users } from './collections/Users'
-import { importDrafts } from './endpoints/importDrafts'
+import { importCheck, importDrafts } from './endpoints/importDrafts'
 import { publishDue } from './endpoints/publishDue'
 import { Affiliates } from './globals/Affiliates'
 import { SiteSettings } from './globals/SiteSettings'
@@ -54,7 +54,7 @@ export default buildConfig({
   csrf: [webURL, serverURL],
   collections: [Posts, Categories, Tags, Pages, Media, Stores, AffiliateLinks, Users],
   globals: [SiteSettings, Affiliates],
-  endpoints: [importDrafts, publishDue],
+  endpoints: [importDrafts, importCheck, publishDue],
   editor: richTextEditor,
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },

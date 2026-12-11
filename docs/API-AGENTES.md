@@ -70,3 +70,20 @@ curl -X POST https://painel.seudominio.com.br/api/import \
 ## Importar arquivos sem API
 
 Coloque os `.md` em `rascunhos/` e rode `pnpm import ../../rascunhos` (a partir da raiz: `pnpm import`). Os importados vão para `rascunhos/importados/`.
+
+## Agentes automáticos (GitHub Actions)
+
+O pacote `apps/agents` faz a coleta sozinho, em `.github/workflows/agentes.yml`:
+
+| Horário (Brasília) | Tarefa | O que faz |
+|---|---|---|
+| 07:10, seg–sáb | `japan` | Revelações japonesas (1 rascunho por rodada) |
+| 08:40, 11:40, 16:40, seg–sex | `news` | Notícias (até 2 rascunhos por rodada) |
+
+Cada rodada: lê os feeds de `apps/agents/src/sources.ts` → descarta o que já foi importado (`/api/import/check`) → triagem com Claude Haiku (relevância, editoria, formato, rumor, notícias repetidas) → apuração da matéria original (+ até 2 fontes da mesma notícia) → texto original com Claude Sonnet seguindo a linha editorial → `POST /api/import`. O resumo da rodada aparece na aba **Actions** do GitHub.
+
+Regras embutidas: nunca inventar preço, data ou número; sem preço em reais, o agente pede a pesquisa em "Notas do agente"; imagem de destaque só de domínio oficial (pokemon.com, pokemon-card.com, copag.com.br), com crédito.
+
+Configurar: em *Settings → Secrets and variables → Actions* do repositório, crie os segredos `ANTHROPIC_API_KEY` e `CMS_AGENT_API_KEY` e a variável `CMS_URL`. Para testar sem enviar: *Actions → Agentes de pauta → Run workflow* com "Simular" marcado, ou `job = check-sources` para ver quais fontes respondem.
+
+Custo estimado da API: triagem ~US$ 0,01 por rodada; cada rascunho ~US$ 0,05–0,10. Com ~10 rascunhos por dia útil, algo como US$ 15–25 por mês.
