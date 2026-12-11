@@ -43,6 +43,8 @@ export type ImportInput = {
   highlight?: { title?: string; text: string; kind?: 'info' | 'atencao' | 'rumor' | 'atualizacao' }
   cardValue?: { title?: string; productPrice?: number; surveyDate?: string; priceSource?: string; note?: string; cards: { name: string; qty?: number; unitPrice?: number; mypPrice?: number }[] }
   verdict?: { audience: string; rating: 'vale' | 'depende' | 'nao-vale' | 'abusivo'; text: string }[]
+  /** Textos para as redes (opcional; se faltar, o painel gera ao aprovar) */
+  social?: { x?: string; threads?: string; instagram?: string; mode?: 'agora' | 'fila' }
   topCut?: { title?: string; sourceUrl?: string; rows: { placement: string; player: string; country?: string; deck: string; url?: string }[] }
 }
 
@@ -236,6 +238,7 @@ export const importPost = async (
       agentNotes: input.agentNotes,
       scheduledFor: input.scheduledFor,
       heroImage,
+      ...(input.social ? { social: { enabled: true, mode: input.social.mode ?? 'agora', x: input.social.x, threads: input.social.threads, instagram: input.social.instagram } } : {}),
       ...(input.seoTitle ? { meta: { title: input.seoTitle.slice(0, 70), description: input.dek.trim().slice(0, 160) } } : {}),
       externalId,
       origin,

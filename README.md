@@ -20,6 +20,7 @@ Agentes de IA ──POST /api/import──▶ Painel (Payload) ──build hook�
 - **Formatos fixos**: ao criar um post e escolher o formato (Lançamento com preço BR, Resultado de torneio, Relatório de meta, Carta em alta, Vazamento do Japão, Guia evergreen), o corpo já vem com a estrutura.
 - **Blocos**: Tabela de preços (com data da pesquisa, menor preço destacado), Onde comprar (discreta, com divulgação de afiliado automática), Veredito, Top 8, Decklist, Destaque/Rumor, YouTube (carrega só ao clicar).
 - **Afiliados num lugar só**: tag da Amazon aplicada automaticamente; links cadastrados viram `/ir/nome` — trocar o destino no painel atualiza todos os posts.
+- **Redes sociais (grátis, pelo Buffer)**: ao publicar, o post vai sozinho para X, Threads e Instagram, com textos por rede editáveis e capa vertical 4:5. Veja [docs/REDES-SOCIAIS.md](docs/REDES-SOCIAIS.md).
 - **Identidade por configuração**: nome, slogan, logo, cores, redes, Analytics, Search Console em *Configurações → Identidade do site*.
 
 ### Ser encontrado (SEO + IA)

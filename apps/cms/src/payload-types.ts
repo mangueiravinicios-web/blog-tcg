@@ -21,6 +21,7 @@ export interface Config {
   blocks: {};
   collections: {
     posts: Post;
+    'social-shares': SocialShare;
     leads: Lead;
     categories: Category;
     tags: Tag;
@@ -38,6 +39,7 @@ export interface Config {
   collectionsJoins: {};
   collectionsSelect: {
     posts: PostsSelect<false> | PostsSelect<true>;
+    'social-shares': SocialSharesSelect<false> | SocialSharesSelect<true>;
     leads: LeadsSelect<false> | LeadsSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     tags: TagsSelect<false> | TagsSelect<true>;
@@ -152,6 +154,16 @@ export interface Post {
         id?: string | null;
       }[]
     | null;
+  social?: {
+    enabled?: boolean | null;
+    mode?: ('agora' | 'fila') | null;
+    x?: string | null;
+    threads?: string | null;
+    /**
+     * A imagem do Instagram é a capa vertical 4:5 gerada automaticamente.
+     */
+    instagram?: string | null;
+  };
   origin?: ('manual' | 'agente' | 'arquivo') | null;
   /**
    * Evita importar a mesma pauta duas vezes.
@@ -363,6 +375,26 @@ export interface User {
   collection: 'users';
 }
 /**
+ * Posts enviados ao Buffer (X, Threads, Instagram). Apague um registro para reenviar o post na próxima rodada (a cada 10 min).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "social-shares".
+ */
+export interface SocialShare {
+  id: number;
+  title?: string | null;
+  post: number | Post;
+  status?: ('enviado' | 'parcial' | 'falhou') | null;
+  /**
+   * Ex.: twitter, threads, instagram
+   */
+  sentChannels?: string | null;
+  attempts?: number | null;
+  log?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Fila de pautas. Novas entram pela coleta automática, pelo Muse ou em /pauta; o Duet transforma em rascunhos.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -512,6 +544,10 @@ export interface PayloadLockedDocument {
         value: number | Post;
       } | null)
     | ({
+        relationTo: 'social-shares';
+        value: number | SocialShare;
+      } | null)
+    | ({
         relationTo: 'leads';
         value: number | Lead;
       } | null)
@@ -614,6 +650,15 @@ export interface PostsSelect<T extends boolean = true> {
         answer?: T;
         id?: T;
       };
+  social?:
+    | T
+    | {
+        enabled?: T;
+        mode?: T;
+        x?: T;
+        threads?: T;
+        instagram?: T;
+      };
   origin?: T;
   externalId?: T;
   agentNotes?: T;
@@ -643,6 +688,20 @@ export interface PostsSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "social-shares_select".
+ */
+export interface SocialSharesSelect<T extends boolean = true> {
+  title?: T;
+  post?: T;
+  status?: T;
+  sentChannels?: T;
+  attempts?: T;
+  log?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

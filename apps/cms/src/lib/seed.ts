@@ -169,6 +169,7 @@ export const runSeed = async (payload: Payload, opts: SeedOptions) => {
       editorialStatus: 'publicado',
       _status: 'published',
       publishedAt: '2026-12-11T15:00:00.000Z',
+      social: { enabled: false }, // exemplo: não vai para as redes
       dataAsOf: survey,
       content: root(
         h('h2', 'Decks dominantes'),

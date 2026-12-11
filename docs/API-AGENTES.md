@@ -87,3 +87,8 @@ Regras embutidas: nunca inventar preço, data ou número; sem preço em reais, o
 Modo pago (opcional). Configurar: em *Settings → Secrets and variables → Actions* do repositório, crie os segredos `ANTHROPIC_API_KEY` e `CMS_AGENT_API_KEY` e a variável `CMS_URL`. Para testar sem enviar: *Actions → Agentes de pauta → Run workflow* com "Simular" marcado, ou `job = check-sources` para ver quais fontes respondem.
 
 Custo estimado da API: triagem ~US$ 0,01 por rodada; cada rascunho ~US$ 0,05–0,10. Com ~10 rascunhos por dia útil, algo como US$ 15–25 por mês.
+
+
+## Textos para as redes (opcional)
+
+`social: { x, threads, instagram, mode }` — `mode` é `agora` (padrão) ou `fila`. Se faltar, o painel gera ao aprovar. Detalhes em [REDES-SOCIAIS.md](REDES-SOCIAIS.md).

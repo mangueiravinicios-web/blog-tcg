@@ -6,6 +6,7 @@ import { rebuildOnChange, rebuildOnDelete } from '../lib/hooks'
 import { richTextEditor } from '../lexical'
 import { isEmptyRichText } from '../lib/lexicalBuild'
 import { POST_FORMATS, templateFor, type PostFormat } from '../lib/templates'
+import { buildSocialTexts } from '../lib/socialText'
 
 export const EDITORIAL_STATUSES = [
   { label: '1 · Rascunho', value: 'rascunho' },
@@ -80,6 +81,38 @@ const editorialFlow: CollectionBeforeChangeHook = ({ data, originalDoc, operatio
   return data
 }
 
+/** Ao aprovar/agendar/publicar, preenche os textos das redes que estiverem vazios (dá para editar depois). */
+const fillSocialTexts: CollectionBeforeChangeHook = async ({ data, req }) => {
+  const ready = ['aprovado', 'agendado', 'publicado'].includes(data.editorialStatus) || data._status === 'published'
+  const social = (data.social ??= {})
+  if (!ready || social.enabled === false || (social.x && social.threads && social.instagram)) return data
+  try {
+    const id = (v: any) => (v && typeof v === 'object' ? v.id : v)
+    const category = data.category
+      ? await req.payload.findByID({ collection: 'categories', id: id(data.category), depth: 0, req, overrideAccess: true })
+      : null
+    const tagIds = (data.tags ?? []).map(id).filter(Boolean)
+    const tags = tagIds.length
+      ? (await req.payload.find({ collection: 'tags', where: { id: { in: tagIds } }, depth: 0, limit: 50, req, overrideAccess: true })).docs
+      : []
+    const web = (process.env.WEB_PUBLIC_URL || 'http://localhost:4321').replace(/\/$/, '')
+    const auto = buildSocialTexts({
+      title: data.title,
+      dek: data.dek,
+      isRumor: data.isRumor,
+      content: data.content,
+      url: `${web}/${(category as any)?.slug ?? ''}/${data.slug}`,
+      tagNames: tags.map((t: any) => t.name),
+    })
+    social.x ||= auto.x
+    social.threads ||= auto.threads
+    social.instagram ||= auto.instagram
+  } catch (err) {
+    req.payload.logger.warn({ err, msg: '[redes] não consegui gerar os textos' })
+  }
+  return data
+}
+
 export const Posts: CollectionConfig = {
   slug: 'posts',
   labels: { singular: 'Post', plural: 'Posts' },
@@ -105,7 +138,7 @@ export const Posts: CollectionConfig = {
     maxPerDoc: 50,
   },
   hooks: {
-    beforeChange: [editorialFlow],
+    beforeChange: [editorialFlow, fillSocialTexts],
     afterChange: [rebuildOnChange('Post')],
     afterDelete: [rebuildOnDelete('Post')],
   },
@@ -202,6 +235,45 @@ export const Posts: CollectionConfig = {
               fields: [
                 { name: 'question', label: 'Pergunta', type: 'text', required: true },
                 { name: 'answer', label: 'Resposta', type: 'textarea', required: true },
+              ],
+            },
+          ],
+        },
+        {
+          label: 'Redes sociais',
+          description:
+            'Ao publicar, o post vai sozinho para o Buffer (X, Threads e Instagram) em até 15 minutos. Os textos são gerados ao aprovar; edite à vontade. Para reenviar, apague o registro em Conteúdo → Divulgações.',
+          fields: [
+            {
+              name: 'social',
+              label: false,
+              type: 'group',
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    { name: 'enabled', label: 'Divulgar nas redes ao publicar', type: 'checkbox', defaultValue: true, admin: { width: '50%' } },
+                    {
+                      name: 'mode',
+                      label: 'Quando postar',
+                      type: 'select',
+                      defaultValue: 'agora',
+                      admin: { width: '50%' },
+                      options: [
+                        { label: 'Assim que publicar', value: 'agora' },
+                        { label: 'No próximo horário da fila do Buffer', value: 'fila' },
+                      ],
+                    },
+                  ],
+                },
+                { name: 'x', label: 'X (até 280; o link conta 23)', type: 'textarea', admin: { rows: 5 } },
+                { name: 'threads', label: 'Threads (até 500)', type: 'textarea', admin: { rows: 6 } },
+                {
+                  name: 'instagram',
+                  label: 'Instagram (legenda; link não é clicável, vai "link na bio")',
+                  type: 'textarea',
+                  admin: { rows: 9, description: 'A imagem do Instagram é a capa vertical 4:5 gerada automaticamente.' },
+                },
               ],
             },
           ],

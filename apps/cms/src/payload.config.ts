@@ -15,16 +15,19 @@ import { Leads } from './collections/Leads'
 import { leadsBulk } from './endpoints/leads'
 import { Pages } from './collections/Pages'
 import { Posts } from './collections/Posts'
+import { SocialShares } from './collections/SocialShares'
 import { Stores } from './collections/Stores'
 import { Tags } from './collections/Tags'
 import { Users } from './collections/Users'
 import { importCheck, importDrafts } from './endpoints/importDrafts'
 import { publishDue } from './endpoints/publishDue'
+import { socialShare } from './endpoints/socialShare'
 import { Affiliates } from './globals/Affiliates'
 import { SiteSettings } from './globals/SiteSettings'
 import { isAdmin } from './lib/access'
 import { rebuildOnChange, rebuildOnDelete } from './lib/hooks'
 import { publishDuePosts } from './lib/publishDue'
+import { shareDuePosts } from './lib/socialShare'
 import { seedIfEmpty } from './lib/seed'
 import { richTextEditor } from './lexical'
 import { migrations } from './migrations'
@@ -54,9 +57,9 @@ export default buildConfig({
   i18n: { supportedLanguages: { pt }, fallbackLanguage: 'pt' },
   cors: [webURL, serverURL],
   csrf: [webURL, serverURL],
-  collections: [Posts, Leads, Categories, Tags, Pages, Media, Stores, AffiliateLinks, Users],
+  collections: [Posts, SocialShares, Leads, Categories, Tags, Pages, Media, Stores, AffiliateLinks, Users],
   globals: [SiteSettings, Affiliates],
-  endpoints: [importDrafts, importCheck, leadsBulk, publishDue],
+  endpoints: [importDrafts, importCheck, leadsBulk, publishDue, socialShare],
   editor: richTextEditor,
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },
@@ -136,6 +139,12 @@ export default buildConfig({
         publishDuePosts(payload).catch((err) => payload.logger.error({ err, msg: '[agendamento] erro' }))
       }, 60_000)
       payload.logger.info('[agendamento] verificador de posts agendados ativo (a cada 1 min)')
+      if (process.env.BUFFER_API_KEY) {
+        setInterval(() => {
+          shareDuePosts(payload).catch((err) => payload.logger.error({ err, msg: '[redes] erro' }))
+        }, 10 * 60_000)
+        payload.logger.info('[redes] envio ao Buffer ativo (a cada 10 min)')
+      }
     }
   },
 })
