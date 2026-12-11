@@ -64,7 +64,7 @@ function renderBlock(f: any, ctx: Ctx): string {
           return `<tr${lowest}><th scope="row">${e(store)}</th><td class="num">${brl(o.price)}${o.note ? ` <span class="note">${e(o.note)}</span>` : ''}</td><td>${e(AVAIL[o.availability] ?? '')}</td><td class="link">${link}</td></tr>`
         })
         .join('')
-      return `<figure class="block price-table"><figcaption><strong>${e(f.title || 'Preços no Brasil')}</strong>${f.product ? ` · ${e(f.product)}` : ''}<span class="survey">Pesquisa em <time datetime="${e(f.surveyDate)}">${formatDay(f.surveyDate)}</time></span></figcaption><div class="table-scroll"><table><thead><tr><th scope="col">Loja</th><th scope="col" class="num">Preço</th><th scope="col">Disponibilidade</th><th scope="col"><span class="sr-only">Link</span></th></tr></thead><tbody>${rows}</tbody></table></div>${f.footnote ? `<p class="footnote">${e(f.footnote)}</p>` : ''}</figure>`
+      return `<figure class="block price-table"><figcaption><strong>${e(f.title || 'Preços no Brasil')}</strong>${f.product ? `<span class="product">${e(f.product)}</span>` : ''}<span class="survey">Pesquisa em <time datetime="${e(f.surveyDate)}">${formatDay(f.surveyDate)}</time></span></figcaption><div class="table-scroll"><table><thead><tr><th scope="col">Loja</th><th scope="col" class="num">Preço</th><th scope="col">Disponibilidade</th><th scope="col"><span class="sr-only">Link</span></th></tr></thead><tbody>${rows}</tbody></table></div>${f.footnote ? `<p class="footnote">${e(f.footnote)}</p>` : ''}</figure>`
     }
     case 'whereToBuy': {
       const items = (f.items ?? [])

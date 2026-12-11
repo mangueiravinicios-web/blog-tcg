@@ -1,43 +1,43 @@
 /*
- * TOKENS DE DESIGN — o único arquivo a trocar para mudar a cara do site.
- * (Direção provisória e neutra; vamos escolher a definitiva juntos.)
+ * TOKENS DE DESIGN — direção escolhida em 11/12/2026:
+ * títulos e interface "Limpo" (Inter), corpo "Caderno" (Newsreader), vermelho do "Placar".
  */
 :root {
   /* Tipografia */
-  --font-text: Charter, 'Bitstream Charter', 'Sitka Text', Cambria, Georgia, serif;
-  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-text: 'Newsreader', 'Newsreader Fallback', Georgia, serif;
+  --font-ui: 'Inter', 'Inter Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
-  --text-base: 1.1875rem;      /* 19px — corpo do texto */
-  --leading-text: 1.65;
+  --text-base: 1.25rem;        /* 20px — Newsreader tem olho menor que Charter */
+  --leading-text: 1.6;
   --text-sm: 0.875rem;
   --text-xs: 0.78rem;
-  --h1: clamp(1.9rem, 1.3rem + 2.6vw, 2.75rem);
-  --h2: 1.5rem;
-  --h3: 1.2rem;
-  --title-weight: 700;
-  --title-tracking: -0.015em;
+  --h1: clamp(1.85rem, 1.25rem + 2.6vw, 2.75rem);
+  --h2: 1.45rem;
+  --h3: 1.18rem;
+  --title-weight: 800;
+  --title-tracking: -0.025em;
 
   /* Medidas */
-  --measure: 40rem;            /* ~68 caracteres por linha */
-  --wide: 60rem;
+  --measure: 40rem;
+  --wide: 62rem;
   --gutter: 1.25rem;
   --radius: 10px;
   --space: 1.5rem;
 
   /* Cores — claro */
-  --accent-light: #d6402b;
+  --accent-light: #d93d25;     /* vermelho Placar, ajustado para contraste AA em texto */
   --bg-light: #ffffff;
-  --surface-light: #f6f5f2;
-  --text-light: #1b1b1a;
-  --muted-light: #6b6a66;
-  --line-light: #e6e4df;
+  --surface-light: #f6f6f4;
+  --text-light: #191919;
+  --muted-light: #666664;
+  --line-light: #e8e8e5;
 
   /* Cores — escuro */
-  --accent-dark: #ff7a5c;
+  --accent-dark: #ff6b52;
   --bg-dark: #121212;
-  --surface-dark: #1c1c1b;
-  --text-dark: #ecebe8;
-  --muted-dark: #a3a19c;
-  --line-dark: #2d2c2a;
+  --surface-dark: #1d1d1c;
+  --text-dark: #ededeb;
+  --muted-dark: #a2a19d;
+  --line-dark: #2c2c2a;
 }
