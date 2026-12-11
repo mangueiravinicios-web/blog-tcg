@@ -84,6 +84,6 @@ Cada rodada: lê os feeds de `apps/agents/src/sources.ts` → descarta o que já
 
 Regras embutidas: nunca inventar preço, data ou número; sem preço em reais, o agente pede a pesquisa em "Notas do agente"; imagem de destaque só de domínio oficial (pokemon.com, pokemon-card.com, copag.com.br), com crédito.
 
-Configurar: em *Settings → Secrets and variables → Actions* do repositório, crie os segredos `ANTHROPIC_API_KEY` e `CMS_AGENT_API_KEY` e a variável `CMS_URL`. Para testar sem enviar: *Actions → Agentes de pauta → Run workflow* com "Simular" marcado, ou `job = check-sources` para ver quais fontes respondem.
+Modo pago (opcional). Configurar: em *Settings → Secrets and variables → Actions* do repositório, crie os segredos `ANTHROPIC_API_KEY` e `CMS_AGENT_API_KEY` e a variável `CMS_URL`. Para testar sem enviar: *Actions → Agentes de pauta → Run workflow* com "Simular" marcado, ou `job = check-sources` para ver quais fontes respondem.
 
 Custo estimado da API: triagem ~US$ 0,01 por rodada; cada rascunho ~US$ 0,05–0,10. Com ~10 rascunhos por dia útil, algo como US$ 15–25 por mês.

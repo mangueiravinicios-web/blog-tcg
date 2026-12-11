@@ -11,6 +11,8 @@ import { fileURLToPath } from 'url'
 import { AffiliateLinks } from './collections/AffiliateLinks'
 import { Categories } from './collections/Categories'
 import { Media } from './collections/Media'
+import { Leads } from './collections/Leads'
+import { leadsBulk } from './endpoints/leads'
 import { Pages } from './collections/Pages'
 import { Posts } from './collections/Posts'
 import { Stores } from './collections/Stores'
@@ -52,9 +54,9 @@ export default buildConfig({
   i18n: { supportedLanguages: { pt }, fallbackLanguage: 'pt' },
   cors: [webURL, serverURL],
   csrf: [webURL, serverURL],
-  collections: [Posts, Categories, Tags, Pages, Media, Stores, AffiliateLinks, Users],
+  collections: [Posts, Leads, Categories, Tags, Pages, Media, Stores, AffiliateLinks, Users],
   globals: [SiteSettings, Affiliates],
-  endpoints: [importDrafts, importCheck, publishDue],
+  endpoints: [importDrafts, importCheck, leadsBulk, publishDue],
   editor: richTextEditor,
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },

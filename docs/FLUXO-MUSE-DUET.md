@@ -1,0 +1,39 @@
+# Fluxo gratuito: coleta automática + Muse + Claude Duet
+
+```
+GitHub Actions (grátis, a cada 2 h) ─┐
+                                     ├─▶ Fila de Pautas (/pautas) ─▶ Claude Duet escreve ─▶ /colar ─▶ Painel: "Em revisão" ─▶ você aprova
+Muse (redes sociais, plano grátis) ──┘
+```
+
+| Peça | Faz | Custo |
+|---|---|---|
+| `collect` (GitHub Actions) | Lê os feeds das fontes e joga manchetes novas na fila de Pautas | Grátis |
+| Muse | Vigia X, Instagram, YouTube e perfis japoneses; manda o que for notícia em `/pauta` | Plano gratuito |
+| Claude Duet | Pega pautas, apura, escreve seguindo a skill `pauta-blog-tcg` e cola em `/colar` | Incluído no plano Claude |
+| Você | Revisa, aprova e agenda no painel | — |
+
+## Páginas do painel para os agentes
+
+- `/entrar` — login das contas dos agentes
+- `/pautas` — fila: pautas novas e em produção, com botões Pegar / Descartar
+- `/pauta` — formulário para enviar um link como pauta
+- `/colar` — cola um post em markdown (com cabeçalho) e cria o rascunho "Em revisão"
+
+Contas (criadas no primeiro boot se as variáveis existirem no Netlify):
+
+| Conta | E-mail | Senha |
+|---|---|---|
+| Duet | `duet@agentes.local` | variável `SEED_DUET_PASSWORD` |
+| Muse | `muse@agentes.local` | variável `SEED_MUSE_PASSWORD` |
+
+As duas têm papel "Agente de IA": não publicam, não aprovam e não entram no painel administrativo.
+
+## Mensagem para configurar o Muse
+
+> Você é meu caça-pautas de Pokémon TCG (cartas físicas) para um blog brasileiro. Duas vezes por dia (8h e 15h, horário de Brasília), olhe as fontes abaixo e, para cada novidade real das últimas 24 h, envie uma pauta em https://blog-tcg-painel.netlify.app/pauta (login: muse@agentes.local, senha que te passei). Preencha link, manchete curta, fonte (perfil ou canal), "por que importa" em uma frase, idioma, prioridade (Alta só para anúncio oficial ou revelação nova) e marque "Parece rumor" quando não for oficial. Não envie: Pokémon GO, anime, TCG Pocket (exceto anúncio grande), sorteios, unboxing sem novidade, links repetidos.
+> Fontes: X/Twitter — @Pokemon, @PokemonTCG, @pokebeach, @PokeGuardian, @JustInBasil, @LimitlessTCG, @PlayPokemon, @CopagOficial; YouTube BR — VINTCG Card Collector, PontoCanal, Montalvão, MisterBoosterBR; Instagram — @copagoficial, @pokemonbrasiloficial, lojas BMJ TCG e MYP Cards; Japão — @pokemon_cojp, pokemon-card.com/info.
+
+## Mensagem para configurar o Claude Duet
+
+> Nos dias úteis às 8h, 11h30 e 16h30 (Brasília), rode a skill "pauta-blog-tcg": entre em https://blog-tcg-painel.netlify.app/pautas (login duet@agentes.local), escolha até 2 pautas, escreva os rascunhos seguindo a skill e cole em /colar. No fim de cada rodada, me mande uma linha com os títulos enviados. Se não houver pauta boa, não escreva nada e me avise.

@@ -1,22 +1,22 @@
-# Agentes de pauta: coletam as fontes, reescrevem com Claude e mandam rascunhos "Em revisão" ao painel.
+# Agentes de pauta.
+# Modo gratuito (padrão, agendado): `collect` lê os feeds e enche a fila de Pautas do painel, sem IA.
+#   Quem escreve é o Claude Duet (skill "pauta-blog-tcg"); o Muse manda pautas das redes em /pauta.
+# Modo pago (só manual): `news`/`japan` reescrevem com a API da Anthropic.
 # Segredos (Settings → Secrets and variables → Actions):
-#   ANTHROPIC_API_KEY   chave da API da Anthropic (console.anthropic.com)
 #   CMS_AGENT_API_KEY   chave de API do usuário "Agente de pautas" no painel
+#   ANTHROPIC_API_KEY   (opcional, só para o modo pago)
 # Variável:
 #   CMS_URL             ex.: https://blog-tcg-painel.netlify.app
 name: Agentes de pauta
 
 on:
   schedule:
-    - cron: '10 10 * * 1-6'   # 07:10 Brasília — revelações do Japão
-    - cron: '40 11 * * 1-5'   # 08:40 — notícias (publicação da manhã)
-    - cron: '40 14 * * 1-5'   # 11:40 — notícias (almoço)
-    - cron: '40 19 * * 1-5'   # 16:40 — notícias (fim de tarde)
+    - cron: '23 9-22/2 * * *'   # a cada 2 h, das 06:23 às 18:23 de Brasília — coleta gratuita de pautas
   workflow_dispatch:
     inputs:
       job:
-        description: 'news, japan ou check-sources'
-        default: news
+        description: 'collect (grátis), check-sources, news ou japan (pagos)'
+        default: collect
       dry_run:
         description: 'Simular sem enviar ao painel'
         type: boolean
@@ -43,10 +43,8 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "job=${{ inputs.job }}" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.event.schedule }}" = "10 10 * * 1-6" ]; then
-            echo "job=japan" >> "$GITHUB_OUTPUT"
           else
-            echo "job=news" >> "$GITHUB_OUTPUT"
+            echo "job=collect" >> "$GITHUB_OUTPUT"
           fi
       - name: Rodar agente
         working-directory: apps/agents
@@ -57,6 +55,8 @@ jobs:
         run: |
           if [ "${{ steps.job.outputs.job }}" = "check-sources" ]; then
             pnpm check-sources
+          elif [ "${{ steps.job.outputs.job }}" = "collect" ]; then
+            pnpm collect
           else
             pnpm exec tsx src/run.ts --job=${{ steps.job.outputs.job }} ${{ inputs.dry_run && '--dry-run' || '' }}
           fi

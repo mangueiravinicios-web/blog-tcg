@@ -21,6 +21,7 @@ export interface Config {
   blocks: {};
   collections: {
     posts: Post;
+    leads: Lead;
     categories: Category;
     tags: Tag;
     pages: Page;
@@ -37,6 +38,7 @@ export interface Config {
   collectionsJoins: {};
   collectionsSelect: {
     posts: PostsSelect<false> | PostsSelect<true>;
+    leads: LeadsSelect<false> | LeadsSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     tags: TagsSelect<false> | TagsSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
@@ -361,6 +363,28 @@ export interface User {
   collection: 'users';
 }
 /**
+ * Fila de pautas. Novas entram pela coleta automática, pelo Muse ou em /pauta; o Duet transforma em rascunhos.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "leads".
+ */
+export interface Lead {
+  id: number;
+  title: string;
+  url: string;
+  source?: string | null;
+  channel?: ('feed' | 'muse' | 'manual') | null;
+  language?: ('pt' | 'en' | 'ja' | 'outro') | null;
+  summary?: string | null;
+  status?: ('nova' | 'producao' | 'rascunho' | 'descartada') | null;
+  priority?: ('3' | '2' | '1') | null;
+  isRumor?: boolean | null;
+  post?: (number | null) | Post;
+  note?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Sobre, Política editorial, Contato, Transparência (afiliados)… Aparecem em /slug.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -486,6 +510,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'posts';
         value: number | Post;
+      } | null)
+    | ({
+        relationTo: 'leads';
+        value: number | Lead;
       } | null)
     | ({
         relationTo: 'categories';
@@ -615,6 +643,25 @@ export interface PostsSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "leads_select".
+ */
+export interface LeadsSelect<T extends boolean = true> {
+  title?: T;
+  url?: T;
+  source?: T;
+  channel?: T;
+  language?: T;
+  summary?: T;
+  status?: T;
+  priority?: T;
+  isRumor?: T;
+  post?: T;
+  note?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

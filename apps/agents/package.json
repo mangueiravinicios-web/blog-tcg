@@ -7,7 +7,8 @@
     "news": "tsx src/run.ts --job=news",
     "japan": "tsx src/run.ts --job=japan",
     "check-sources": "tsx src/check-sources.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "collect": "tsx src/collect.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",

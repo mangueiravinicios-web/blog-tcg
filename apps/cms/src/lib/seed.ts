@@ -50,6 +50,15 @@ export const runSeed = async (payload: Payload, opts: SeedOptions) => {
     },
   )
 
+  // ——— Contas dos agentes de navegador (Duet escreve, Muse envia pautas) ———
+  for (const [name, mail, pass] of [
+    ['Duet (redação)', 'duet@agentes.local', process.env.SEED_DUET_PASSWORD],
+    ['Muse (pautas)', 'muse@agentes.local', process.env.SEED_MUSE_PASSWORD],
+  ] as const) {
+    if (!pass) continue
+    await upsert('users', { email: { equals: mail } }, { email: mail, password: pass, name, roles: ['agent'], showAsAuthor: false })
+  }
+
   // ——— Editorias (seção 6) ———
   const categories = [
     ['Lançamentos', 'Coleções, produtos, datas no Brasil, pré-vendas e reposições de Pokémon TCG.'],
