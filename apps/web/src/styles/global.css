@@ -52,7 +52,7 @@ a:hover { color: var(--accent); }
 .header-inner { max-width: calc(var(--wide) + 2 * var(--gutter)); margin-inline: auto; padding: 0.9rem var(--gutter) 0.4rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .brand { display: inline-flex; align-items: center; gap: 0.55rem; text-decoration: none; }
 .brand-name { font-weight: 850; font-size: 1.2rem; letter-spacing: -0.035em; }
-.brand::before { content: ''; width: 0.7rem; height: 0.7rem; background: var(--accent); border-radius: 3px; }
+.brand-mark { width: 30px; height: 30px; border-radius: 8px; flex: none; }
 .header-actions { display: flex; gap: 0.25rem; }
 .icon-btn { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; border: 0; background: none; color: var(--text); cursor: pointer; }
 .icon-btn:hover { background: var(--surface); color: var(--text); }
@@ -258,9 +258,47 @@ main { padding-block: 2rem 4rem; min-height: 60vh; }
 .prose .media { margin-block: 2rem; }
 .prose .media img { border-radius: var(--radius); }
 
-/* Home: "Últimas" em grade com imagem em cima, na largura do destaque */
+/* Grade de posts (home e editorias): imagem em cima, na largura do destaque */
 @media (min-width: 760px) {
-  .home-latest .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 2.25rem 2rem; }
-  .home-latest .card { grid-template-columns: 1fr !important; border-bottom: 0; padding-block: 0; align-content: start; gap: 0.8rem; }
-  .home-latest .card-media { order: -1; }
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 2.5rem 2rem; }
+  .card-grid .card { grid-template-columns: 1fr !important; border-bottom: 0; padding-block: 0; align-content: start; gap: 0.85rem; }
+  .card-grid .card-media { order: -1; }
 }
+.card-grid .card-media img { transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+.card-media { overflow: hidden; border-radius: var(--radius); display: block; }
+.card:hover .card-media img { transform: scale(1.03); }
+@media (prefers-reduced-motion: reduce) { .card-grid .card-media img { transition: none; } .card:hover .card-media img { transform: none; } }
+
+/* Meta do card: editoria · data na mesma linha, abaixo do título */
+.card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; color: var(--muted); }
+.card-cat { font-weight: 650; color: var(--accent); text-decoration: none; }
+.card-cat::after { content: '·'; color: var(--muted); margin-left: 0.6rem; font-weight: 400; }
+.byline-cat { font-weight: 700; color: var(--accent); }
+
+/* Destaque com foto: capa de revista — foto larga, título sobre a imagem */
+.card-lead.has-photo { display: block; position: relative; padding: 0; isolation: isolate; }
+.card-lead.has-photo .card-media img { aspect-ratio: 1200 / 630; border-radius: var(--radius); }
+.card-lead.has-photo .card-body {
+  position: absolute; inset: auto 0 0 0; padding: clamp(1.25rem, 3vw, 2.5rem);
+  background: linear-gradient(to top, oklch(0.16 0.01 30 / 0.92) 0%, oklch(0.16 0.01 30 / 0.7) 55%, transparent 100%);
+  border-radius: 0 0 var(--radius) var(--radius); color: #fff;
+}
+.card-lead.has-photo .card-title { font-size: clamp(1.6rem, 1rem + 2.6vw, 3rem); max-width: 22ch; text-wrap: balance; }
+.card-lead.has-photo .card-title a { color: #fff; }
+.card-lead.has-photo .card-dek { color: oklch(0.93 0.005 30); max-width: 52ch; }
+.card-lead.has-photo .card-meta, .card-lead.has-photo .card-meta time { color: oklch(0.88 0.005 30); }
+.card-lead.has-photo .card-cat { color: #fff; background: var(--accent); padding: 0.15rem 0.5rem; border-radius: 4px; }
+.card-lead.has-photo .card-cat::after { content: none; }
+@media (max-width: 759px) {
+  /* No celular o texto não cabe sobre a foto: foto em cima, texto embaixo */
+  .card-lead.has-photo .card-body { position: static; background: none; color: inherit; padding: 1rem 0 0; }
+  .card-lead.has-photo .card-title a { color: var(--fg); }
+  .card-lead.has-photo .card-dek, .card-lead.has-photo .card-meta time { color: var(--muted); }
+}
+
+/* Editoria vazia */
+.empty { padding: 2rem 0; color: var(--muted); }
+
+/* Superfícies do navegador */
+::selection { background: color-mix(in oklch, var(--accent) 22%, transparent); }
+html { scrollbar-color: color-mix(in oklch, var(--fg) 30%, transparent) transparent; caret-color: var(--accent); }

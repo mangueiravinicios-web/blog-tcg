@@ -38,8 +38,8 @@ const pageHtml = props.kind === 'page' ? renderRichText(props.page.content, awai
       <h1>{props.category.name}</h1>
       <p class="dek">{props.category.description}</p>
     </header>
-    <div class="list wrap">
-      {posts.length ? posts.slice(0, PER_PAGE).map((p) => <PostCard post={p} showCategory={false} />) : <p class="muted">Ainda não há posts nesta editoria.</p>}
+    <div class="list wrap-wide card-grid">
+      {posts.length ? posts.slice(0, PER_PAGE).map((p) => <PostCard post={p} showCategory={false} headingLevel={2} />) : <p class="empty">Ainda não há posts nesta editoria. <a href="/">Veja as últimas notícias</a>.</p>}
     </div>
     <div class="wrap"><Pagination base={categoryPath(props.category)} page={1} pages={pages} /></div>
   </Base>

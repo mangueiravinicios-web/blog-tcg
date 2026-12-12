@@ -9,7 +9,7 @@ const nav = categories.filter((c) => c.showInNav !== false)
 <header class="site-header">
   <div class="header-inner">
     <a class="brand" href="/" aria-label={`${site.siteName} — página inicial`}>
-      {site.logo?.url ? <img src={mediaUrl(site.logo.url)} alt="" height="28" /> : null}
+      <img class="brand-mark" src={site.logo?.url ? mediaUrl(site.logo.url) : '/favicon.svg'} alt="" width="30" height="30" />
       <span class="brand-name">{site.siteName}</span>
     </a>
     <div class="header-actions">

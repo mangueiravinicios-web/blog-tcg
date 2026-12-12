@@ -10,9 +10,9 @@ const H = `h${headingLevel}` as any
 const img = post.heroImage
 // Card: recorte 1200×630 (og) primeiro, que já vem enquadrado; depois o primeiro tamanho que exista de verdade
 const pick = (...keys: string[]) => keys.map((k) => (img?.sizes as any)?.[k]).find((s: any) => s?.url)
-const thumb = (variant === 'lead' ? pick('og', 'wide', 'content', 'card') : pick('og', 'card', 'content')) ?? (img?.url ? { url: img.url, width: img.width, height: img.height } : null)
+const thumb = pick('og', 'card', 'content') ?? (img?.url ? { url: img.url, width: img.width, height: img.height } : null)
 ---
-<article class={`card card-${variant}`}>
+<article class={`card card-${variant}${img && thumb?.url ? ' has-photo' : ''}`}>
   {variant !== 'compact' && (
     <a class="card-media" href={postPath(post)} tabindex="-1" aria-hidden="true">
       {img && thumb?.url ? (
@@ -25,12 +25,12 @@ const thumb = (variant === 'lead' ? pick('og', 'wide', 'content', 'card') : pick
     </a>
   )}
   <div class="card-body">
-    <p class="eyebrow">
-      {showCategory && <a href={categoryPath(post.category)}>{post.category.name}</a>}
-      {post.isRumor && <RumorBadge />}
-    </p>
     <H class="card-title"><a href={postPath(post)}>{post.title}</a></H>
     {variant !== 'compact' && <p class="card-dek">{post.dek}</p>}
-    <p class="card-meta muted"><time datetime={post.publishedAt}>{formatDate(post.publishedAt)}</time></p>
+    <p class="card-meta">
+      {showCategory && <a class="card-cat" href={categoryPath(post.category)}>{post.category.name}</a>}
+      {post.isRumor && <RumorBadge />}
+      <time datetime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
+    </p>
   </div>
 </article>

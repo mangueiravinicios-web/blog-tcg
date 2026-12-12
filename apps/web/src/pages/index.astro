@@ -23,7 +23,7 @@ const sections = cats
       </section>
       <section class="wrap-wide home-latest" aria-labelledby="ultimas">
         <h2 id="ultimas" class="section-title">Últimas</h2>
-        <div class="list">{latest.map((p) => <PostCard post={p} headingLevel={3} />)}</div>
+        <div class="list card-grid">{latest.map((p) => <PostCard post={p} headingLevel={3} />)}</div>
       </section>
       {guides.length > 0 && (
         <section class="wrap guides" aria-labelledby="guias">
