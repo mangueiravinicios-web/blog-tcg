@@ -1,3 +1,4 @@
+import dns from 'dns'
 import { createHmac, timingSafeEqual } from 'crypto'
 import type { Payload } from 'payload'
 
@@ -6,6 +7,9 @@ import type { Payload } from 'payload'
  * (prévia, publicar, agendar, pedir ajuste). Só o chat do dono (TELEGRAM_CHAT_ID) é obedecido.
  * Variáveis: TELEGRAM_BOT_TOKEN (BotFather), TELEGRAM_CHAT_ID (preenchido depois do /start).
  */
+// Na AWS a rota IPv6 até o Telegram às vezes não responde: prefere IPv4.
+dns.setDefaultResultOrder('ipv4first')
+
 const TOKEN = () => process.env.TELEGRAM_BOT_TOKEN ?? ''
 const OWNER = () => process.env.TELEGRAM_CHAT_ID ?? ''
 const CMS = () => (process.env.CMS_PUBLIC_URL ?? process.env.URL ?? '').replace(/\/$/, '')
