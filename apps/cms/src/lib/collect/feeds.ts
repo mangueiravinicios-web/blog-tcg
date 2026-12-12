@@ -101,8 +101,9 @@ const host = (u: string) => new URL(u).hostname.replace(/^www\./, '')
  */
 export const readGoogleNews = async (source: Source): Promise<FeedItem[]> => {
   const domain = host(source.list?.url ?? source.feed ?? source.home)
-  const path = new URL(source.list?.url ?? source.home).pathname.replace(/\/$/, '')
-  const q = encodeURIComponent(`site:${domain}${path && path !== '/' ? path : ''} when:2d`)
+  // O Google não aceita caminho no site: — vira palavra-chave (copag.com.br/pokemon/blog → "pokemon")
+  const word = new URL(source.list?.url ?? source.home).pathname.split('/').filter(Boolean)[0]
+  const q = encodeURIComponent(`site:${domain}${word && !/^(us|br|en|pt|blog|news|noticias|info)$/.test(word) ? ` ${word}` : ''} when:2d`)
   const lang = source.lang === 'pt' ? 'hl=pt-BR&gl=BR&ceid=BR:pt-419' : 'hl=en-US&gl=US&ceid=US:en'
   const body = await get(`https://news.google.com/rss/search?q=${q}&${lang}`)
   const items = parseFeed(body.text, source).map((i) => ({
