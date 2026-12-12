@@ -190,6 +190,43 @@ const resolveCover = async (payload: Payload, req: PayloadRequest, input: Import
   return { heroImage, imageWarning }
 }
 
+/**
+ * O editor não tem tabela: tabela em markdown viraria texto corrido ("JogadorVale a pena").
+ * Vira lista: 2 colunas → "**célula 1:** célula 2"; mais colunas → "**Coluna:** valor · **Coluna:** valor".
+ */
+export const tablesToLists = (md: string) => {
+  const lines = md.split('\n')
+  const out: string[] = []
+  const cells = (l: string) => l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim())
+  for (let i = 0; i < lines.length; i++) {
+    const isSep = (l?: string) => !!l && /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(l)
+    if (/^\s*\|.*\|\s*$/.test(lines[i]) && isSep(lines[i + 1])) {
+      const head = cells(lines[i])
+      i += 2
+      while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) {
+        const row = cells(lines[i])
+        out.push(
+          head.length === 2
+            ? `- **${row[0]}:** ${row[1] ?? ''}`
+            : `- ${row.map((c, k) => (head[k] ? `**${head[k]}:** ${c}` : c)).join(' · ')}`,
+        )
+        i++
+      }
+      out.push('')
+      i--
+      continue
+    }
+    out.push(lines[i])
+  }
+  return out.join('\n')
+}
+
+/** Autoria dos posts feitos pelos agentes: quem aparece como autor no site (o dono, que revisa e assina). */
+const defaultAuthors = async (payload: Payload) => {
+  const { docs } = await payload.find({ collection: 'users', where: { showAsAuthor: { equals: true } }, limit: 1, depth: 0, overrideAccess: true, sort: 'createdAt' })
+  return docs.map((u) => u.id)
+}
+
 /** Troca parágrafos-marcador ({{priceTable}} etc.) pelos blocos; o que sobrar vai para o fim. */
 const placeBlocks = (content: any, blocks: Record<string, any | undefined>) => {
   const children: any[] = content?.root?.children ?? []
@@ -283,7 +320,7 @@ export const importPost = async (
   let content: any = input.content
   if (!content && input.markdown) {
     const editorConfig = await editorConfigFactory.fromEditor({ config: payload.config, editor: richTextEditor })
-    content = convertMarkdownToLexical({ editorConfig, markdown: input.markdown })
+    content = convertMarkdownToLexical({ editorConfig, markdown: tablesToLists(input.markdown) })
   }
 
   const blocks: Record<string, any> = {}
@@ -346,6 +383,7 @@ export const importPost = async (
     origin,
     editorialStatus: 'revisao',
     _status: 'draft',
+    ...(existing ? {} : { authors: await defaultAuthors(payload) }),
   }
 
   if (existing) {
