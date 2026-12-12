@@ -8,6 +8,8 @@ const dirname = path.dirname(__filename)
 
 const nextConfig: NextConfig = {
   agentRules: false,
+  // Foto de capa enviada pelo /colar (a Netlify aceita até ~6 MB por requisição)
+  experimental: { serverActions: { bodySizeLimit: '6mb' } },
   images: {
     localPatterns: [
       {

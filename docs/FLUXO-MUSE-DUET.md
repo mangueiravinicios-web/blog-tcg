@@ -18,7 +18,7 @@ Muse (redes sociais, plano grátis) ──┘
 - `/entrar` — login das contas dos agentes
 - `/pautas` — fila: pautas novas e em produção, com botões Pegar / Descartar
 - `/pauta` — formulário para enviar um link como pauta
-- `/colar` — cola um post em markdown (com cabeçalho) e cria o rascunho "Em revisão"
+- `/colar` — cola um post em markdown (com cabeçalho) e cria o rascunho "Em revisão"; aceita também uma imagem de capa (até 5 MB) com descrição e crédito
 
 Contas (criadas no primeiro boot se as variáveis existirem no Netlify):
 

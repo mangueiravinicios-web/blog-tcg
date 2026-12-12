@@ -43,6 +43,21 @@ async function enviar(formData: FormData) {
       if (leadId) {
         await payload.update({ collection: 'leads', id: leadId, req, data: { status: 'rascunho', post: res.id } as any }).catch(() => null)
       }
+      const foto = formData.get('foto')
+      if (foto instanceof File && foto.size > 0) {
+        if (!foto.type.startsWith('image/')) throw new Error('O arquivo de imagem precisa ser JPG, PNG ou WebP.')
+        if (foto.size > 5 * 1024 * 1024) throw new Error('A imagem passa de 5 MB. Reduza a foto e envie de novo.')
+        const alt = String(formData.get('fotoAlt') ?? '').trim() || input.title
+        const credit = String(formData.get('fotoCredito') ?? '').trim() || undefined
+        const media = await payload.create({
+          collection: 'media',
+          req,
+          data: { alt, credit } as any,
+          file: { data: Buffer.from(await foto.arrayBuffer()), mimetype: foto.type, name: foto.name || 'capa.jpg', size: foto.size },
+        })
+        // Só a capa: o agente não ganha outras permissões de edição no post.
+        await payload.update({ collection: 'posts', id: res.id, data: { heroImage: media.id } as any, overrideAccess: true })
+      }
       target += `ok=${encodeURIComponent(res.status)}&id=${res.id}&titulo=${encodeURIComponent(input.title)}`
     }
   } catch (e) {
@@ -72,11 +87,17 @@ export default async function Colar({ searchParams }: { searchParams: Promise<Re
         <input id="lead" name="lead" defaultValue={sp.lead ?? ''} inputMode="numeric" />
         <label htmlFor="md">Post em markdown</label>
         <textarea id="md" name="md" required placeholder={EXAMPLE} />
+        <label htmlFor="foto">Imagem de capa (opcional — foto da caixa ou imagem oficial, até 5 MB)</label>
+        <input id="foto" name="foto" type="file" accept="image/jpeg,image/png,image/webp" />
+        <label htmlFor="fotoAlt">Descrição da imagem</label>
+        <input id="fotoAlt" name="fotoAlt" placeholder="Ex.: Caixa do Baralho Batalha de Liga Mega Greninja ex" />
+        <label htmlFor="fotoCredito">Crédito da imagem</label>
+        <input id="fotoCredito" name="fotoCredito" placeholder="Ex.: Divulgação/The Pokémon Company ou Foto: Vini Mangueira" />
         <button type="submit">Enviar para revisão</button>
       </form>
       <p className="sub" style={{ marginTop: 24 }}>
         Campos aceitos: os mesmos da API (title, seoTitle, dek, category, format, tags, sources, isRumor, faq, priceTable, whereToBuy,
-        verdict, topCut, heroImage, agentNotes). Marcadores <code>{'{{priceTable}}'}</code>, <code>{'{{verdict}}'}</code>,{' '}
+        verdict, topCut, heroImage, agentNotes). A imagem enviada aqui vira a capa do post e substitui a busca automática. Marcadores <code>{'{{priceTable}}'}</code>, <code>{'{{verdict}}'}</code>,{' '}
         <code>{'{{topCut}}'}</code> e <code>{'{{whereToBuy}}'}</code> posicionam os blocos.
       </p>
     </>
