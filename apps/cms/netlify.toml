@@ -1,4 +1,4 @@
-# Site "painel" na Netlify — Base directory: apps/cms (variáveis novas só valem depois de um novo deploy)
+# Site "painel" na Netlify — Base directory: apps/cms (variáveis novas, como TELEGRAM_CHAT_ID, só valem depois de um novo deploy)
 [build]
   command = "pnpm payload migrate && pnpm build"
   publish = ".next"
