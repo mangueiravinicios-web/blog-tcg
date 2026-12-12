@@ -33,7 +33,7 @@ const pageHtml = props.kind === 'page' ? renderRichText(props.page.content, awai
     jsonLd={graph(collectionPage(site, props.category, posts), breadcrumbs(site, [{ name: 'Início', path: '/' }, { name: props.category.name, path: categoryPath(props.category) }]))}
     alternates={[{ type: 'application/rss+xml', href: `${categoryPath(props.category)}rss.xml`, title: `${site.siteName} — ${props.category.name}` }]}
   >
-    <header class="page-header wrap">
+    <header class="page-header wrap-wide">
       <Breadcrumbs items={[{ name: 'Início', path: '/' }, { name: props.category.name, path: categoryPath(props.category) }]} />
       <h1>{props.category.name}</h1>
       <p class="dek">{props.category.description}</p>
