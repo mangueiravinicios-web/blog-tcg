@@ -75,9 +75,7 @@ Já foram disputados nesta temporada o Regional de Recife (outubro), o Evento Es
 
 Os Internacionais passaram a dar mais Championship Points às colocações mais baixas, como o Top 512. Para quem viaja de longe atrás do convite para o Mundial, até um resultado médio agora conta mais.
 
-{{callout}}
-**Atenção, pais e jogadores menores de idade:** com a mudança do circuito de videogame para Pokémon Champions, a Play! Pokémon informou restrições de idade para eventos no Brasil. Confira as regras da sua categoria no site oficial antes de se inscrever no Rio ou em Porto Alegre.
-{{/callout}}
+> **Atenção, pais e jogadores menores de idade:** com a mudança do circuito de videogame para Pokémon Champions, a Play! Pokémon informou restrições de idade para eventos no Brasil. Confira as regras da sua categoria no site oficial antes de se inscrever no Rio ou em Porto Alegre.
 
 ## Como se planejar
 
