@@ -12,7 +12,9 @@ import { AffiliateLinks } from './collections/AffiliateLinks'
 import { Categories } from './collections/Categories'
 import { Media } from './collections/Media'
 import { Leads } from './collections/Leads'
+import { AgentInbox } from './collections/AgentInbox'
 import { leadsBulk } from './endpoints/leads'
+import { inboxProcess } from './endpoints/inbox'
 import { Pages } from './collections/Pages'
 import { Posts } from './collections/Posts'
 import { SocialShares } from './collections/SocialShares'
@@ -57,9 +59,9 @@ export default buildConfig({
   i18n: { supportedLanguages: { pt }, fallbackLanguage: 'pt' },
   cors: [webURL, serverURL],
   csrf: [webURL, serverURL],
-  collections: [Posts, SocialShares, Leads, Categories, Tags, Pages, Media, Stores, AffiliateLinks, Users],
+  collections: [Posts, SocialShares, Leads, AgentInbox, Categories, Tags, Pages, Media, Stores, AffiliateLinks, Users],
   globals: [SiteSettings, Affiliates],
-  endpoints: [importDrafts, importCheck, leadsBulk, publishDue, socialShare],
+  endpoints: [importDrafts, importCheck, leadsBulk, inboxProcess, publishDue, socialShare],
   editor: richTextEditor,
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },

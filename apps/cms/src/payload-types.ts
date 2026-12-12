@@ -23,6 +23,7 @@ export interface Config {
     posts: Post;
     'social-shares': SocialShare;
     leads: Lead;
+    'agent-inbox': AgentInbox;
     categories: Category;
     tags: Tag;
     pages: Page;
@@ -41,6 +42,7 @@ export interface Config {
     posts: PostsSelect<false> | PostsSelect<true>;
     'social-shares': SocialSharesSelect<false> | SocialSharesSelect<true>;
     leads: LeadsSelect<false> | LeadsSelect<true>;
+    'agent-inbox': AgentInboxSelect<false> | AgentInboxSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     tags: TagsSelect<false> | TagsSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
@@ -420,6 +422,29 @@ export interface Lead {
   createdAt: string;
 }
 /**
+ * Rascunhos que os agentes mandam sem passar pelo /colar. Entram como posts "Em revisão" a cada 5 minutos.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "agent-inbox".
+ */
+export interface AgentInbox {
+  id: number;
+  /**
+   * Preenchido ao importar.
+   */
+  title?: string | null;
+  /**
+   * Volte para "Pendente" para tentar de novo.
+   */
+  status?: ('pendente' | 'importado' | 'erro') | null;
+  markdown: string;
+  lead?: (number | null) | Lead;
+  post?: (number | null) | Post;
+  result?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Sobre, Política editorial, Contato, Transparência (afiliados)… Aparecem em /slug.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -553,6 +578,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'leads';
         value: number | Lead;
+      } | null)
+    | ({
+        relationTo: 'agent-inbox';
+        value: number | AgentInbox;
       } | null)
     | ({
         relationTo: 'categories';
@@ -722,6 +751,20 @@ export interface LeadsSelect<T extends boolean = true> {
   isRumor?: T;
   post?: T;
   note?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "agent-inbox_select".
+ */
+export interface AgentInboxSelect<T extends boolean = true> {
+  title?: T;
+  status?: T;
+  markdown?: T;
+  lead?: T;
+  post?: T;
+  result?: T;
   updatedAt?: T;
   createdAt?: T;
 }

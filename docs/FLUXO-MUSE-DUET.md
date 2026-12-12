@@ -34,6 +34,17 @@ As duas têm papel "Agente de IA": não publicam, não aprovam e não entram no 
 > Você é meu caça-pautas de Pokémon TCG (cartas físicas) para um blog brasileiro. Duas vezes por dia (8h e 15h, horário de Brasília), olhe as fontes abaixo e, para cada novidade real das últimas 24 h, envie uma pauta em https://blog-tcg-painel.netlify.app/pauta (login: muse@agentes.local, senha que te passei). Preencha link, manchete curta, fonte (perfil ou canal), "por que importa" em uma frase, idioma, prioridade (Alta só para anúncio oficial ou revelação nova) e marque "Parece rumor" quando não for oficial. Não envie: Pokémon GO, anime, TCG Pocket (exceto anúncio grande), sorteios, unboxing sem novidade, links repetidos.
 > Fontes: X/Twitter — @Pokemon, @PokemonTCG, @pokebeach, @PokeGuardian, @JustInBasil, @LimitlessTCG, @PlayPokemon, @CopagOficial; YouTube BR — VINTCG Card Collector, PontoCanal, Montalvão, MisterBoosterBR; Instagram — @copagoficial, @pokemonbrasiloficial, lojas BMJ TCG e MYP Cards; Japão — @pokemon_cojp, pokemon-card.com/info.
 
+## Rotina do Claude Duet sem login (pelo Supabase)
+
+A rotina automática não faz login no painel. Ela usa o conector do Supabase (projeto broadcast-tools) direto nas tabelas do schema `blog`:
+
+- **Ler a fila:** `select id, title, url, source, channel, language, summary, priority, is_rumor, created_at from blog.leads where status = 'nova' order by priority desc, created_at desc limit 30;`
+- **Pegar:** `update blog.leads set status = 'producao', updated_at = now() where id = <ID> and status = 'nova';`
+- **Descartar:** `update blog.leads set status = 'descartada', updated_at = now() where id = <ID>;`
+- **Enviar o rascunho:** `insert into blog.agent_inbox (markdown, lead_id) values ($md$<post em markdown com cabeçalho>$md$, <ID>) returning id;`
+
+A cada 5 minutos a função `import-inbox` da Netlify importa as linhas "pendente" da **Caixa do Duet** como o `/colar` faz (post "Em revisão", pauta marcada como "virou rascunho"). Erros ficam na própria linha (status "erro", coluna `result`); no painel, em Conteúdo → Caixa do Duet, volte para "Pendente" para tentar de novo.
+
 ## Mensagem para configurar o Claude Duet
 
 > Nos dias úteis às 8h, 11h30 e 16h30 (Brasília), rode a skill "pauta-blog-tcg": entre em https://blog-tcg-painel.netlify.app/pautas (login duet@agentes.local), escolha até 2 pautas, escreva os rascunhos seguindo a skill e cole em /colar. No fim de cada rodada, me mande uma linha com os títulos enviados. Se não houver pauta boa, não escreva nada e me avise.

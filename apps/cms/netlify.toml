@@ -9,3 +9,10 @@
 
 [functions]
   node_bundler = "esbuild"
+
+# Prévias e deploys de branch usam o mesmo banco da produção: não rodam migração.
+[context.deploy-preview]
+  command = "pnpm build"
+
+[context.branch-deploy]
+  command = "pnpm build"
