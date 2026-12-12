@@ -46,7 +46,7 @@ Resposta `201` (tudo certo) ou `207` (parte falhou):
 | `dataAsOf` | não | Data de referência dos dados (ISO) |
 | `scheduledFor` | não | Sugestão de horário (ISO). Só vale depois que o dono aprova |
 | `agentNotes` | não | Recado para o revisor (o que conferir) |
-| `heroImage` | não | `{ "url": "…", "alt": "…", "credit": "Divulgação/The Pokémon Company" }` — baixada e otimizada |
+| `heroImage` | não | `{ "url": "…", "alt": "…", "credit": "Divulgação/The Pokémon Company" }` — baixada e otimizada. Aceita uma lista em ordem de preferência: vale a primeira que baixar. Se nenhuma servir, o aviso vai para as notas do revisor |
 | `priceTable` | não | `{ "product": "…", "surveyDate": "2026-12-11", "footnote": "…", "offers": [{ "store": "MYP Cards", "price": 109, "note": "no Pix", "availability": "em-estoque", "url": "…" }] }` |
 | `whereToBuy` | não | `{ "items": [{ "store": "Amazon", "price": 119.9, "url": "…" }] }` |
 | `verdict` | não | `[{ "audience": "Jogador", "rating": "vale", "text": "…" }]` — rating: `vale`, `depende`, `nao-vale`, `abusivo` |

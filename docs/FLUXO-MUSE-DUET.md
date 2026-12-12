@@ -42,6 +42,13 @@ A rotina automática não faz login no painel. Ela usa o conector do Supabase (p
 - **Pegar:** `update blog.leads set status = 'producao', updated_at = now() where id = <ID> and status = 'nova';`
 - **Descartar:** `update blog.leads set status = 'descartada', updated_at = now() where id = <ID>;`
 - **Enviar o rascunho:** `insert into blog.agent_inbox (markdown, lead_id) values ($md$<post em markdown com cabeçalho>$md$, <ID>) returning id;`
+- **Imagem oficial:** no cabeçalho do post, `heroImage` com a URL direta da imagem oficial (ou uma lista, em ordem de preferência) e `imagePage` com a página oficial do produto. O painel baixa, guarda na Biblioteca de mídia com o crédito e põe como capa. Se nenhuma servir, o aviso aparece nas notas do revisor e na coluna `result` da caixa.
+
+```yaml
+heroImage:
+  - {url: "https://…/imagem-oficial.png", alt: "Baralho Batalha de Liga Mega Greninja ex", credit: "Divulgação/The Pokémon Company", creditUrl: "https://…"}
+imagePage: "https://www.pokemon.com/…"
+```
 
 A cada 5 minutos a função `import-inbox` da Netlify importa as linhas "pendente" da **Caixa do Duet** como o `/colar` faz (post "Em revisão", pauta marcada como "virou rascunho"). Erros ficam na própria linha (status "erro", coluna `result`); no painel, em Conteúdo → Caixa do Duet, volte para "Pendente" para tentar de novo.
 

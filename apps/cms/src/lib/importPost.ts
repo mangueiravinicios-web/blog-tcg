@@ -37,7 +37,8 @@ export type ImportInput = {
   dataAsOf?: string
   agentNotes?: string
   scheduledFor?: string // sugestão de horário (o dono confirma)
-  heroImage?: { url: string; alt: string; credit?: string; creditUrl?: string }
+  /** Uma imagem ou uma lista em ordem de preferência (a primeira que baixar vira a capa) */
+  heroImage?: HeroImageInput | HeroImageInput[]
   /** Página oficial (pokemon.com, Copag…) de onde tirar a imagem, se não vier heroImage */
   imagePage?: string
   priceTable?: { title?: string; product?: string; surveyDate?: string; footnote?: string; offers: ImportOffer[] }
@@ -51,8 +52,10 @@ export type ImportInput = {
   topCut?: { title?: string; sourceUrl?: string; rows: { placement: string; player: string; country?: string; deck: string; url?: string }[] }
 }
 
+export type HeroImageInput = { url: string; alt: string; credit?: string; creditUrl?: string }
+
 export type ImportResult =
-  | { ok: true; id: string | number; slug: string; status: 'created' | 'duplicate'; adminUrl: string }
+  | { ok: true; id: string | number; slug: string; status: 'created' | 'duplicate'; adminUrl: string; imageWarning?: string }
   | { ok: false; error: string; input?: string }
 
 const FORMATS = new Set<string>(POST_FORMATS.map((f) => f.value))
@@ -93,8 +96,10 @@ const offerToRow = async (payload: Payload, req: PayloadRequest, o: ImportOffer)
   url: o.url,
 })
 
-const uploadImage = async (payload: Payload, req: PayloadRequest, img: NonNullable<ImportInput['heroImage']>) => {
-  const res = await fetch(img.url)
+const IMAGE_UA = 'Mozilla/5.0 (compatible; NocauteTCGBot/1.0; +https://nocautetcg.com.br)'
+
+const uploadImage = async (payload: Payload, req: PayloadRequest, img: HeroImageInput) => {
+  const res = await fetch(img.url, { headers: { 'User-Agent': IMAGE_UA, Accept: 'image/*' }, redirect: 'follow' })
   if (!res.ok) throw new Error(`Não consegui baixar a imagem (${res.status})`)
   const type = res.headers.get('content-type') ?? 'image/jpeg'
   if (!type.startsWith('image/')) throw new Error('A URL da imagem não aponta para uma imagem')
@@ -213,10 +218,14 @@ export const importPost = async (
   content = placeBlocks(content, blocks)
 
   let heroImage: string | number | undefined
-  if (input.heroImage?.url) {
+  const imageErrors: string[] = []
+  const candidates = (Array.isArray(input.heroImage) ? input.heroImage : input.heroImage ? [input.heroImage] : []).filter((i) => i?.url)
+  for (const img of candidates) {
     try {
-      heroImage = await uploadImage(payload, req, input.heroImage)
+      heroImage = await uploadImage(payload, req, { ...img, alt: img.alt || input.title })
+      break
     } catch (e) {
+      imageErrors.push(`${img.url}: ${(e as Error).message}`)
       payload.logger.warn(`[import] imagem ignorada: ${(e as Error).message}`)
     }
   }
@@ -231,9 +240,15 @@ export const importPost = async (
       ]
       heroImage = (await autoHeroImage(payload, req, { title: input.title, pages })) ?? undefined
     } catch (e) {
+      imageErrors.push(`busca automática: ${(e as Error).message}`)
       payload.logger.warn(`[import] busca de imagem falhou: ${(e as Error).message}`)
     }
   }
+  // Sem capa: avisa o revisor nas notas (e quem importou, no retorno)
+  const imageWarning = heroImage
+    ? undefined
+    : `Sem imagem de destaque. ${imageErrors.length ? `Tentativas: ${imageErrors.join(' | ')}` : 'Nenhuma URL de imagem nem página oficial com foto.'}`.slice(0, 1000)
+  const agentNotes = [input.agentNotes, imageWarning && `⚠ ${imageWarning}`].filter(Boolean).join('\n\n') || undefined
 
   const doc = await payload.create({
     collection: 'posts',
@@ -252,7 +267,7 @@ export const importPost = async (
       evergreen: Boolean(input.evergreen),
       faq: input.faq ?? [],
       dataAsOf: input.dataAsOf,
-      agentNotes: input.agentNotes,
+      agentNotes,
       scheduledFor: input.scheduledFor,
       heroImage,
       ...(input.social ? { social: { enabled: true, mode: input.social.mode ?? 'agora', x: input.social.x, threads: input.social.threads, instagram: input.social.instagram } } : {}),
@@ -264,5 +279,5 @@ export const importPost = async (
     } as any,
   })
 
-  return { ok: true, id: doc.id, slug: doc.slug as string, status: 'created', adminUrl: `${adminBase}/${doc.id}` }
+  return { ok: true, id: doc.id, slug: doc.slug as string, status: 'created', adminUrl: `${adminBase}/${doc.id}`, imageWarning }
 }

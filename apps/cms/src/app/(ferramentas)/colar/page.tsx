@@ -59,6 +59,7 @@ async function enviar(formData: FormData) {
         await payload.update({ collection: 'posts', id: res.id, data: { heroImage: media.id } as any, overrideAccess: true })
       }
       target += `ok=${encodeURIComponent(res.status)}&id=${res.id}&titulo=${encodeURIComponent(input.title)}`
+      if (res.imageWarning) target += `&imagem=${encodeURIComponent(res.imageWarning)}`
     }
   } catch (e) {
     target += `erro=${encodeURIComponent((e as Error).message)}`
@@ -81,6 +82,7 @@ export default async function Colar({ searchParams }: { searchParams: Promise<Re
           {sp.ok === 'created' ? 'Rascunho criado' : 'Este rascunho já existia'}: <a href={`/admin/collections/posts/${sp.id}`}>{sp.titulo}</a>
         </p>
       )}
+      {sp.imagem && <p className="err">{sp.imagem}</p>}
       {sp.erro && <p className="err">Não foi possível importar: {sp.erro}</p>}
       <form action={enviar}>
         <label htmlFor="lead">ID da pauta (opcional — marca a pauta como "virou rascunho")</label>

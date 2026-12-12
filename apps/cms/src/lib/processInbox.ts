@@ -48,7 +48,7 @@ export const processInbox = async (payload: Payload) => {
         collection: 'agent-inbox',
         id: item.id,
         overrideAccess: true,
-        data: { status: 'importado', title, post: res.id, result: res.status === 'duplicate' ? 'Já existia (mesmo post).' : 'Rascunho criado.' } as any,
+        data: { status: 'importado', title, post: res.id, result: res.status === 'duplicate' ? 'Já existia (mesmo post).' : ['Rascunho criado.', res.imageWarning].filter(Boolean).join(' ') } as any,
       })
       imported++
     } catch (e) {
