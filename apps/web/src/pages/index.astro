@@ -21,7 +21,7 @@ const sections = cats
       <section class="home-lead wrap-wide" aria-label="Destaque">
         <PostCard post={lead} variant="lead" />
       </section>
-      <section class="wrap" aria-labelledby="ultimas">
+      <section class="wrap-wide home-latest" aria-labelledby="ultimas">
         <h2 id="ultimas" class="section-title">Últimas</h2>
         <div class="list">{latest.map((p) => <PostCard post={p} headingLevel={3} />)}</div>
       </section>

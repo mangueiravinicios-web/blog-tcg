@@ -246,3 +246,21 @@ main { padding-block: 2rem 4rem; min-height: 60vh; }
 .card-value .value-verdict { margin: 0 0 0.6rem; font-size: 1rem; }
 .card-value tfoot th, .card-value tfoot td { border-bottom: 0; padding-top: 0.75rem; }
 .card-value tfoot tr:first-child th, .card-value tfoot tr:first-child td { border-top: 2px solid var(--text); }
+
+/* ——— Imagens ——— */
+/* Foto em pé (caixa de produto, carta): inteira, centralizada numa moldura, altura limitada */
+.media-portrait { background: var(--surface); border-radius: var(--radius); padding: 1rem; }
+.media-portrait img { width: auto; max-width: 100%; max-height: min(70vh, 34rem); margin-inline: auto; border-radius: calc(var(--radius) - 4px); }
+.post-hero .media-portrait img { max-height: min(72vh, 38rem); }
+.media-portrait figcaption { padding-inline: 0.25rem; }
+/* Foto deitada na capa: no máximo 16:9, recortada pelo centro */
+.post-hero .media:not(.media-portrait) img { aspect-ratio: 16 / 9; object-fit: cover; }
+.prose .media { margin-block: 2rem; }
+.prose .media img { border-radius: var(--radius); }
+
+/* Home: "Últimas" em grade com imagem em cima, na largura do destaque */
+@media (min-width: 760px) {
+  .home-latest .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 2.25rem 2rem; }
+  .home-latest .card { grid-template-columns: 1fr !important; border-bottom: 0; padding-block: 0; align-content: start; gap: 0.8rem; }
+  .home-latest .card-media { order: -1; }
+}

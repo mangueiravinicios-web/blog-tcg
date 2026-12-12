@@ -229,7 +229,9 @@ export function figure(m: any, caption?: string | null, opts: { eager?: boolean;
     ? `<span class="credit">${m.creditUrl ? `<a href="${e(m.creditUrl)}" target="_blank" rel="noopener">${e(m.credit)}</a>` : e(m.credit)}</span>`
     : ''
   const cap = caption || credit ? `<figcaption>${caption ? `<span>${e(caption)}</span>` : ''}${credit}</figcaption>` : ''
-  return `<figure class="media"><img src="${e(src)}"${srcset ? ` srcset="${srcset}" sizes="${opts.sizes ?? '(min-width: 760px) 720px, 100vw'}"` : ''} alt="${e(m.alt)}" width="${m.width ?? ''}" height="${m.height ?? ''}" ${opts.eager ? 'fetchpriority="high" decoding="async"' : 'loading="lazy" decoding="async"'}>${cap}</figure>`
+  // Foto em pé (caixa de produto, carta): mostra inteira, numa moldura, sem ocupar a tela toda
+  const portrait = m.width && m.height && m.height > m.width * 1.05
+  return `<figure class="media${portrait ? ' media-portrait' : ''}"><img src="${e(src)}"${srcset ? ` srcset="${srcset}" sizes="${opts.sizes ?? '(min-width: 760px) 720px, 100vw'}"` : ''} alt="${e(m.alt)}" width="${m.width ?? ''}" height="${m.height ?? ''}" ${opts.eager ? 'fetchpriority="high" decoding="async"' : 'loading="lazy" decoding="async"'}>${cap}</figure>`
 }
 
 export function renderRichText(value: any, lk: Lookups, postPathFor: Ctx['postPathFor'] = () => undefined) {
