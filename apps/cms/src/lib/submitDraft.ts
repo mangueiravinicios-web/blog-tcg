@@ -1,0 +1,76 @@
+import type { Payload, PayloadRequest } from 'payload'
+import { COVER_MAX, COVER_TYPES, importPost, saveCoverMedia, setPostCover } from './importPost'
+import { parseMarkdownFile } from './parseMarkdownFile'
+
+export type DraftSubmission = {
+  markdown: string
+  leadId?: string | number | null
+  /** Foto enviada como arquivo (tem prioridade sobre qualquer link) */
+  photo?: { data: Buffer; mimetype: string; name: string } | null
+  /** Link de imagem digitado fora do cabeçalho (formulário do /colar) */
+  imageUrl?: string
+  imageAlt?: string
+  imageCredit?: string
+}
+
+export type DraftOutcome =
+  | { ok: true; status: 'created' | 'updated' | 'duplicate'; id: string | number; title: string; imageWarning?: string; notice?: string }
+  | { ok: false; error: string }
+
+/**
+ * Caminho único para um rascunho de agente (/colar e Caixa do Duet):
+ * importa como "Em revisão", põe a capa (arquivo ou link) e liga a pauta ao post.
+ * Mandar de novo com a mesma pauta atualiza o mesmo post, enquanto ele estiver em rascunho ou revisão.
+ */
+export const submitDraft = async (payload: Payload, req: PayloadRequest, sub: DraftSubmission): Promise<DraftOutcome> => {
+  try {
+    const input = parseMarkdownFile(sub.markdown)
+    if (sub.imageUrl?.trim()) {
+      input.heroImageUrl = sub.imageUrl.trim()
+      if (sub.imageAlt?.trim()) input.heroImageAlt = sub.imageAlt.trim()
+      if (sub.imageCredit?.trim()) input.heroImageCredit = sub.imageCredit.trim()
+    }
+
+    const photo = sub.photo && sub.photo.data.length > 0 ? sub.photo : null
+    if (photo) {
+      if (!COVER_TYPES.includes(photo.mimetype)) return { ok: false, error: 'O arquivo de imagem precisa ser JPG, PNG ou WebP.' }
+      if (photo.data.length > COVER_MAX) return { ok: false, error: 'A imagem passa de 5 MB. Reduza a foto e envie de novo.' }
+    }
+
+    // Pauta já virou post? Então este envio atualiza aquele post.
+    let lead: any = null
+    const leadId = sub.leadId ? String(sub.leadId).trim() : ''
+    if (leadId) {
+      lead = await payload.findByID({ collection: 'leads', id: leadId, depth: 0, overrideAccess: true }).catch(() => null)
+      if (!lead) return { ok: false, error: `Pauta ${leadId} não encontrada.` }
+    }
+    const postId = lead?.post ? (typeof lead.post === 'object' ? lead.post.id : lead.post) : undefined
+
+    const res = await importPost(payload, req, input, 'agente', { skipCover: Boolean(photo), postId })
+    if (!res.ok) return { ok: false, error: res.error }
+
+    if (photo && res.status !== 'duplicate') {
+      const mediaId = await saveCoverMedia(payload, req, {
+        ...photo,
+        alt: sub.imageAlt?.trim() || input.title,
+        credit: sub.imageCredit?.trim() || undefined,
+      })
+      await setPostCover(payload, req, res.id, mediaId)
+    }
+
+    if (lead) {
+      await payload
+        .update({ collection: 'leads', id: lead.id, overrideAccess: true, data: { status: 'rascunho', post: res.id } as any })
+        .catch((err) => payload.logger.warn({ err, msg: `[rascunho] pauta ${lead.id} não atualizada` }))
+    }
+    return { ok: true, status: res.status, id: res.id, title: input.title, imageWarning: res.imageWarning, notice: res.notice }
+  } catch (e) {
+    return { ok: false, error: (e as Error).message }
+  }
+}
+
+export const outcomeText = (o: DraftOutcome) => {
+  if (!o.ok) return `Erro: ${o.error}`
+  const head = o.status === 'created' ? 'Rascunho criado' : o.status === 'updated' ? 'Rascunho atualizado' : 'Nada alterado'
+  return [`${head} (post ${o.id}).`, o.notice, o.imageWarning].filter(Boolean).join(' ')
+}

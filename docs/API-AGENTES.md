@@ -47,6 +47,7 @@ Resposta `201` (tudo certo) ou `207` (parte falhou):
 | `scheduledFor` | não | Sugestão de horário (ISO). Só vale depois que o dono aprova |
 | `agentNotes` | não | Recado para o revisor (o que conferir) |
 | `heroImage` | não | `{ "url": "…", "alt": "…", "credit": "Divulgação/The Pokémon Company" }` — baixada e otimizada. Aceita uma lista em ordem de preferência: vale a primeira que baixar. Se nenhuma servir, o aviso vai para as notas do revisor |
+| `heroImageUrl` | não | Atalho: link direto da imagem (JPG, PNG ou WebP, até 5 MB). Opcionais: `heroImageAlt`, `heroImageCredit`, `heroImageCreditUrl`. Se o download falhar, o rascunho entra sem capa e o aviso vai para as notas do revisor |
 | `priceTable` | não | `{ "product": "…", "surveyDate": "2026-12-11", "footnote": "…", "offers": [{ "store": "MYP Cards", "price": 109, "note": "no Pix", "availability": "em-estoque", "url": "…" }] }` |
 | `whereToBuy` | não | `{ "items": [{ "store": "Amazon", "price": 119.9, "url": "…" }] }` |
 | `verdict` | não | `[{ "audience": "Jogador", "rating": "vale", "text": "…" }]` — rating: `vale`, `depende`, `nao-vale`, `abusivo` |
@@ -99,3 +100,7 @@ Se o rascunho não trouxer `heroImage`, o painel procura sozinho uma foto do pro
 A busca roda de novo quando o post é aprovado sem imagem. Se nada servir, o post usa a capa automática.
 
 Dica para os agentes: sempre que existir, ponha a página oficial do produto em `sources` ou em `imagePage`.
+
+## Reenvio atualiza o rascunho
+
+Mandar de novo o mesmo post (mesmo `externalId`, ou no `/colar` e na Caixa do Duet a mesma pauta) **atualiza** o rascunho existente — texto e capa — em vez de criar outro. Só vale enquanto o post está em "Rascunho" ou "Em revisão": depois de aprovado ou publicado, o reenvio não muda nada e a resposta traz um aviso. Sem link de imagem novo, a capa anterior é mantida.

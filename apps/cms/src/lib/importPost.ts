@@ -39,6 +39,11 @@ export type ImportInput = {
   scheduledFor?: string // sugestão de horário (o dono confirma)
   /** Uma imagem ou uma lista em ordem de preferência (a primeira que baixar vira a capa) */
   heroImage?: HeroImageInput | HeroImageInput[]
+  /** Atalho para uma imagem por link: o painel baixa (JPG, PNG ou WebP, até 5 MB) e põe como capa */
+  heroImageUrl?: string
+  heroImageAlt?: string
+  heroImageCredit?: string
+  heroImageCreditUrl?: string
   /** Página oficial (pokemon.com, Copag…) de onde tirar a imagem, se não vier heroImage */
   imagePage?: string
   priceTable?: { title?: string; product?: string; surveyDate?: string; footnote?: string; offers: ImportOffer[] }
@@ -55,7 +60,7 @@ export type ImportInput = {
 export type HeroImageInput = { url: string; alt: string; credit?: string; creditUrl?: string }
 
 export type ImportResult =
-  | { ok: true; id: string | number; slug: string; status: 'created' | 'duplicate'; adminUrl: string; imageWarning?: string }
+  | { ok: true; id: string | number; slug: string; status: 'created' | 'updated' | 'duplicate'; adminUrl: string; imageWarning?: string; notice?: string }
   | { ok: false; error: string; input?: string }
 
 const FORMATS = new Set<string>(POST_FORMATS.map((f) => f.value))
@@ -111,20 +116,40 @@ export const saveCoverMedia = async (payload: Payload, req: PayloadRequest, f: C
   return doc.id
 }
 
-/** Troca só a capa do post. overrideAccess: o agente não ganha outras permissões de edição no post. */
-export const setPostCover = (payload: Payload, postId: string | number, mediaId: string | number) =>
-  payload.update({ collection: 'posts', id: postId, data: { heroImage: mediaId } as any, overrideAccess: true })
+/** Troca só a capa do post (como o usuário de quem enviou: agente continua sem publicar). */
+export const setPostCover = (payload: Payload, req: PayloadRequest, postId: string | number, mediaId: string | number) =>
+  payload.update({ collection: 'posts', id: postId, draft: true, req, depth: 0, data: { heroImage: mediaId } as any })
+
+export const COVER_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+export const COVER_MAX = 5 * 1024 * 1024
 
 const uploadImage = async (payload: Payload, req: PayloadRequest, img: HeroImageInput) => {
-  const res = await fetch(img.url, { headers: { 'User-Agent': IMAGE_UA, Accept: 'image/*' }, redirect: 'follow' })
-  if (!res.ok) throw new Error(`Não consegui baixar a imagem (${res.status})`)
-  const type = res.headers.get('content-type') ?? 'image/jpeg'
-  if (!type.startsWith('image/')) throw new Error('A URL da imagem não aponta para uma imagem')
+  if (!/^https?:\/\//i.test(img.url)) throw new Error('o link da imagem precisa começar com http:// ou https://')
+  const res = await fetch(img.url, {
+    headers: { 'User-Agent': IMAGE_UA, Accept: 'image/*' },
+    redirect: 'follow',
+    signal: AbortSignal.timeout(20_000),
+  })
+  if (!res.ok) throw new Error(`não consegui baixar a imagem (HTTP ${res.status})`)
+  const type = (res.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase()
+  if (!COVER_TYPES.includes(type)) throw new Error(`o link não é JPG, PNG ou WebP (${type || 'tipo desconhecido'})`)
+  const declared = Number(res.headers.get('content-length') ?? 0)
+  if (declared > COVER_MAX) throw new Error('imagem maior que 5 MB')
   const data = Buffer.from(await res.arrayBuffer())
-  if (data.length > 15 * 1024 * 1024) throw new Error('Imagem maior que 15 MB')
-  const ext = type.split('/')[1]?.split(';')[0] ?? 'jpg'
+  if (data.length > COVER_MAX) throw new Error('imagem maior que 5 MB')
+  const ext = type === 'image/jpeg' ? 'jpg' : type.split('/')[1]
   const name = `${toSlug(img.alt) ?? 'imagem'}-${Date.now().toString(36)}.${ext}`
   return saveCoverMedia(payload, req, { data, mimetype: type, name, alt: img.alt, credit: img.credit, creditUrl: img.creditUrl })
+}
+
+/** Junta heroImageUrl (atalho) e heroImage (uma ou várias), na ordem de preferência. */
+export const coverCandidates = (input: ImportInput): HeroImageInput[] => {
+  const list: HeroImageInput[] = []
+  if (input.heroImageUrl?.trim()) {
+    list.push({ url: input.heroImageUrl.trim(), alt: input.heroImageAlt?.trim() || input.title, credit: input.heroImageCredit, creditUrl: input.heroImageCreditUrl })
+  }
+  const extra = Array.isArray(input.heroImage) ? input.heroImage : input.heroImage ? [input.heroImage] : []
+  return [...list, ...extra.filter((i) => i?.url)]
 }
 
 /**
@@ -134,7 +159,7 @@ const uploadImage = async (payload: Payload, req: PayloadRequest, img: HeroImage
 const resolveCover = async (payload: Payload, req: PayloadRequest, input: ImportInput) => {
   let heroImage: string | number | undefined
   const imageErrors: string[] = []
-  const candidates = (Array.isArray(input.heroImage) ? input.heroImage : input.heroImage ? [input.heroImage] : []).filter((i) => i?.url)
+  const candidates = coverCandidates(input)
   for (const img of candidates) {
     try {
       heroImage = await uploadImage(payload, req, { ...img, alt: img.alt || input.title })
@@ -201,34 +226,41 @@ export const importPost = async (
   req: PayloadRequest,
   input: ImportInput,
   origin: 'agente' | 'arquivo',
-  /** skipCover: quem chama já tem a capa (foto enviada no /colar) — não baixa nem busca imagem */
-  opts: { skipCover?: boolean } = {},
+  opts: {
+    /** Quem chama já tem a capa (foto enviada no /colar): não baixa nem busca imagem */
+    skipCover?: boolean
+    /** Post que este envio atualiza (o rascunho ligado à pauta). Sem isso, procura pelo externalId. */
+    postId?: string | number
+  } = {},
 ): Promise<ImportResult> => {
   const error = validateImport(input)
   if (error) return { ok: false, error, input: input?.title }
 
   const externalId =
     input.externalId ?? createHash('sha256').update(`${input.title}|${input.sources?.[0]?.url ?? ''}`).digest('hex').slice(0, 24)
-
-  const dup = await payload.find({
-    collection: 'posts',
-    where: { externalId: { equals: externalId } },
-    limit: 1,
-    depth: 0,
-    draft: true,
-    req,
-  })
   const adminBase = `${process.env.CMS_PUBLIC_URL ?? ''}/admin/collections/posts`
-  if (dup.docs[0]) {
-    const existing = dup.docs[0] as any
-    let imageWarning: string | undefined
-    // Post já existia sem capa e o reenvio traz imagem: só põe a capa
-    if (!opts.skipCover && !existing.heroImage && input.heroImage) {
-      const cover = await resolveCover(payload, req, input)
-      if (cover.heroImage) await setPostCover(payload, existing.id, cover.heroImage)
-      imageWarning = cover.imageWarning
+
+  // Post já existente: o da pauta (repostagem) ou o mesmo externalId
+  let existing: any = null
+  if (opts.postId) {
+    existing = await payload.findByID({ collection: 'posts', id: opts.postId, depth: 0, draft: true, overrideAccess: true }).catch(() => null)
+  }
+  if (!existing) {
+    const dup = await payload.find({ collection: 'posts', where: { externalId: { equals: externalId } }, limit: 1, depth: 0, draft: true, overrideAccess: true })
+    existing = dup.docs[0] ?? null
+  }
+  if (existing) {
+    const editable = ['rascunho', 'revisao'].includes(existing.editorialStatus) && existing._status !== 'published'
+    if (!editable) {
+      return {
+        ok: true,
+        id: existing.id,
+        slug: existing.slug,
+        status: 'duplicate',
+        adminUrl: `${adminBase}/${existing.id}`,
+        notice: 'Este post já foi aprovado ou publicado, então o envio não alterou nada. Peça a mudança ao editor.',
+      }
     }
-    return { ok: true, id: existing.id, slug: existing.slug as string, status: 'duplicate', adminUrl: `${adminBase}/${existing.id}`, imageWarning }
   }
 
   const catSlug = toSlug(input.category)
@@ -276,38 +308,52 @@ export const importPost = async (
   if (input.topCut?.rows?.length) blocks.topCut = block('topCut', { ...input.topCut, title: input.topCut.title ?? 'Top 8' })
   content = placeBlocks(content, blocks)
 
-  const { heroImage, imageWarning } = opts.skipCover ? { heroImage: undefined, imageWarning: undefined } : await resolveCover(payload, req, input)
+  // Capa. Num post existente: imagem nova só se o envio trouxer link; sem link, mantém a capa que já tinha.
+  let heroImage: string | number | undefined
+  let imageWarning: string | undefined
+  const hasNewImage = coverCandidates(input).length > 0 || Boolean(input.imagePage)
+  if (!opts.skipCover) {
+    if (!existing || hasNewImage || !existing.heroImage) {
+      const cover = await resolveCover(payload, req, input)
+      heroImage = cover.heroImage
+      imageWarning = cover.imageWarning
+    }
+  }
+  if (existing && heroImage === undefined && existing.heroImage) {
+    heroImage = typeof existing.heroImage === 'object' ? existing.heroImage.id : existing.heroImage
+    if (imageWarning) imageWarning = `${imageWarning} A capa anterior foi mantida.`
+  }
   // Sem capa: avisa o revisor nas notas (e quem importou, no retorno)
   const agentNotes = [input.agentNotes, imageWarning && `⚠ ${imageWarning}`].filter(Boolean).join('\n\n') || undefined
 
-  const doc = await payload.create({
-    collection: 'posts',
-    draft: true,
-    req,
-    depth: 0,
-    data: {
-      title: input.title.trim(),
-      dek: input.dek.trim(),
-      format: input.format ?? 'noticia',
-      category: cat.docs[0].id,
-      tags: tagIds,
-      content,
-      sources: input.sources ?? [],
-      isRumor: Boolean(input.isRumor),
-      evergreen: Boolean(input.evergreen),
-      faq: input.faq ?? [],
-      dataAsOf: input.dataAsOf,
-      agentNotes,
-      scheduledFor: input.scheduledFor,
-      heroImage,
-      ...(input.social ? { social: { enabled: true, mode: input.social.mode ?? 'agora', x: input.social.x, threads: input.social.threads, instagram: input.social.instagram } } : {}),
-      ...(input.seoTitle ? { meta: { title: input.seoTitle.slice(0, 70), description: input.dek.trim().slice(0, 160) } } : {}),
-      externalId,
-      origin,
-      editorialStatus: 'revisao',
-      _status: 'draft',
-    } as any,
-  })
+  const data = {
+    title: input.title.trim(),
+    dek: input.dek.trim(),
+    format: input.format ?? 'noticia',
+    category: cat.docs[0].id,
+    tags: tagIds,
+    content,
+    sources: input.sources ?? [],
+    isRumor: Boolean(input.isRumor),
+    evergreen: Boolean(input.evergreen),
+    faq: input.faq ?? [],
+    dataAsOf: input.dataAsOf,
+    agentNotes,
+    scheduledFor: input.scheduledFor,
+    heroImage: heroImage ?? null,
+    ...(input.social ? { social: { enabled: true, mode: input.social.mode ?? 'agora', x: input.social.x, threads: input.social.threads, instagram: input.social.instagram } } : {}),
+    ...(input.seoTitle ? { meta: { title: input.seoTitle.slice(0, 70), description: input.dek.trim().slice(0, 160) } } : {}),
+    origin,
+    editorialStatus: 'revisao',
+    _status: 'draft',
+  }
 
+  if (existing) {
+    // Atualiza o rascunho em revisão (mantém slug e externalId originais). Nunca publica.
+    const doc = await payload.update({ collection: 'posts', id: existing.id, draft: true, req, depth: 0, data: data as any })
+    return { ok: true, id: doc.id, slug: doc.slug as string, status: 'updated', adminUrl: `${adminBase}/${doc.id}`, imageWarning }
+  }
+
+  const doc = await payload.create({ collection: 'posts', draft: true, req, depth: 0, data: { ...data, externalId } as any })
   return { ok: true, id: doc.id, slug: doc.slug as string, status: 'created', adminUrl: `${adminBase}/${doc.id}`, imageWarning }
 }

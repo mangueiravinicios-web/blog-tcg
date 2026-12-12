@@ -1,6 +1,5 @@
 import { createLocalReq, type Payload } from 'payload'
-import { importPost } from './importPost'
-import { parseMarkdownFile } from './parseMarkdownFile'
+import { outcomeText, submitDraft } from './submitDraft'
 
 const AGENT_EMAIL = process.env.INBOX_AGENT_EMAIL || 'duet@agentes.local'
 
@@ -33,33 +32,20 @@ export const processInbox = async (payload: Payload) => {
   let imported = 0
   let errors = 0
   for (const item of pending.docs as any[]) {
-    let title: string | undefined
-    try {
-      const input = parseMarkdownFile(String(item.markdown ?? ''))
-      title = input.title
-      const res = await importPost(payload, req, input, 'agente')
-      if (!res.ok) throw new Error(res.error)
-      if (item.lead) {
-        await payload
-          .update({ collection: 'leads', id: item.lead, overrideAccess: true, data: { status: 'rascunho', post: res.id } as any })
-          .catch((err) => payload.logger.warn({ err, msg: `[caixa] pauta ${item.lead} não atualizada` }))
-      }
-      await payload.update({
-        collection: 'agent-inbox',
-        id: item.id,
-        overrideAccess: true,
-        data: { status: 'importado', title, post: res.id, result: res.status === 'duplicate' ? 'Já existia (mesmo post).' : ['Rascunho criado.', res.imageWarning].filter(Boolean).join(' ') } as any,
-      })
-      imported++
-    } catch (e) {
-      errors++
-      await payload.update({
-        collection: 'agent-inbox',
-        id: item.id,
-        overrideAccess: true,
-        data: { status: 'erro', title, result: (e as Error).message.slice(0, 2000) } as any,
-      })
-    }
+    const out = await submitDraft(payload, req, { markdown: String(item.markdown ?? ''), leadId: item.lead ?? null })
+    await payload.update({
+      collection: 'agent-inbox',
+      id: item.id,
+      overrideAccess: true,
+      data: {
+        status: out.ok ? 'importado' : 'erro',
+        title: out.ok ? out.title : undefined,
+        post: out.ok ? out.id : undefined,
+        result: outcomeText(out).slice(0, 2000),
+      } as any,
+    })
+    if (out.ok) imported++
+    else errors++
   }
   return { imported, errors }
 }

@@ -42,7 +42,8 @@ A rotina automática não faz login no painel. Ela usa o conector do Supabase (p
 - **Pegar:** `update blog.leads set status = 'producao', updated_at = now() where id = <ID> and status = 'nova';`
 - **Descartar:** `update blog.leads set status = 'descartada', updated_at = now() where id = <ID>;`
 - **Enviar o rascunho:** `insert into blog.agent_inbox (markdown, lead_id) values ($md$<post em markdown com cabeçalho>$md$, <ID>) returning id;`
-- **Imagem oficial:** no cabeçalho do post, `heroImage` com a URL direta da imagem oficial (ou uma lista, em ordem de preferência) e `imagePage` com a página oficial do produto. O painel baixa, guarda na Biblioteca de mídia com o crédito e põe como capa. Se nenhuma servir, o aviso aparece nas notas do revisor e na coluna `result` da caixa.
+- **Mandar de novo:** inserir outra linha com o mesmo `lead_id` atualiza o mesmo post (texto e capa), enquanto ele estiver em revisão.
+- **Imagem por link:** no cabeçalho, `heroImageUrl: "https://…/imagem.png"` (com `heroImageAlt` e `heroImageCredit`). Também vale `heroImage` com a URL direta da imagem oficial (ou uma lista, em ordem de preferência) e `imagePage` com a página oficial do produto. O painel baixa, guarda na Biblioteca de mídia com o crédito e põe como capa. Se nenhuma servir, o aviso aparece nas notas do revisor e na coluna `result` da caixa.
 
 ```yaml
 heroImage:
@@ -54,4 +55,4 @@ A cada 5 minutos a função `import-inbox` da Netlify importa as linhas "pendent
 
 ## Mensagem para configurar o Claude Duet
 
-> Nos dias úteis às 8h, 11h30 e 16h30 (Brasília), rode a skill "pauta-blog-tcg": entre em https://blog-tcg-painel.netlify.app/pautas (login duet@agentes.local), escolha até 2 pautas, escreva os rascunhos seguindo a skill e cole em /colar. No fim de cada rodada, me mande uma linha com os títulos enviados. Se não houver pauta boa, não escreva nada e me avise.
+> Nos dias úteis às 8h, 11h30 e 16h30 (Brasília), rode a skill "pauta-blog-tcg" sem abrir o painel no navegador: use o conector do Supabase (projeto broadcast-tools). Leia a fila com `select id, title, url, source, summary, priority, is_rumor from blog.leads where status = 'nova' order by priority desc, created_at desc limit 30;`, escolha até 2 pautas e marque cada uma com `update blog.leads set status = 'producao', updated_at = now() where id = <ID> and status = 'nova';`. Escreva o rascunho seguindo a skill, com `heroImageUrl`, `heroImageAlt` e `heroImageCredit` no cabeçalho quando achar a imagem oficial, e envie com `insert into blog.agent_inbox (markdown, lead_id) values ($md$<post completo com cabeçalho>$md$, <ID>);`. Não altere nenhuma outra tabela do schema blog. Em até 5 minutos o painel transforma o envio em post "Em revisão"; confira com `select status, result, post_id from blog.agent_inbox order by id desc limit 5;`. Para corrigir um rascunho, insira de novo com o mesmo lead_id. No fim da rodada, me mande uma linha com os títulos enviados e o resultado de cada um. Se não houver pauta boa, não escreva nada e me avise.

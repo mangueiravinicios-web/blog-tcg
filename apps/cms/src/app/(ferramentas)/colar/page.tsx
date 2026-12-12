@@ -1,6 +1,3 @@
-import { redirect } from 'next/navigation'
-import { importPost, saveCoverMedia, setPostCover } from '@/lib/importPost'
-import { parseMarkdownFile } from '@/lib/parseMarkdownFile'
 import { requireUser } from '../session'
 
 export const dynamic = 'force-dynamic'
@@ -28,47 +25,6 @@ Texto…
 {{verdict}}
 `
 
-async function enviar(formData: FormData) {
-  'use server'
-  const { payload, req } = await requireUser('/colar')
-  const md = String(formData.get('md') ?? '')
-  const leadId = String(formData.get('lead') ?? '').trim()
-  let target = '/colar?'
-  try {
-    const input = parseMarkdownFile(md)
-    // Foto enviada aqui vira a capa e dispensa as URLs do cabeçalho e a busca automática
-    const fotoField = formData.get('foto')
-    const foto = fotoField instanceof File && fotoField.size > 0 ? fotoField : null
-    if (foto) {
-      if (!foto.type.startsWith('image/')) throw new Error('O arquivo de imagem precisa ser JPG, PNG ou WebP.')
-      if (foto.size > 5 * 1024 * 1024) throw new Error('A imagem passa de 5 MB. Reduza a foto e envie de novo.')
-    }
-    const res = await importPost(payload, req, input, 'agente', { skipCover: Boolean(foto) })
-    if (!res.ok) {
-      target += `erro=${encodeURIComponent(res.error)}`
-    } else {
-      if (leadId) {
-        await payload.update({ collection: 'leads', id: leadId, req, data: { status: 'rascunho', post: res.id } as any }).catch(() => null)
-      }
-      if (foto) {
-        const mediaId = await saveCoverMedia(payload, req, {
-          data: Buffer.from(await foto.arrayBuffer()),
-          mimetype: foto.type,
-          name: foto.name || 'capa.jpg',
-          alt: String(formData.get('fotoAlt') ?? '').trim() || input.title,
-          credit: String(formData.get('fotoCredito') ?? '').trim() || undefined,
-        })
-        await setPostCover(payload, res.id, mediaId)
-      }
-      target += `ok=${encodeURIComponent(res.status)}&id=${res.id}&titulo=${encodeURIComponent(input.title)}`
-      if (res.imageWarning) target += `&imagem=${encodeURIComponent(res.imageWarning)}`
-    }
-  } catch (e) {
-    target += `erro=${encodeURIComponent((e as Error).message)}`
-  }
-  redirect(target)
-}
-
 export default async function Colar({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const { user } = await requireUser('/colar')
   const sp = await searchParams
@@ -80,19 +36,23 @@ export default async function Colar({ searchParams }: { searchParams: Promise<Re
         {(user as any).name ?? user.email}.
       </p>
       {sp.ok && (
-        <p className="ok">
-          {sp.ok === 'created' ? 'Rascunho criado' : 'Este rascunho já existia'}: <a href={`/admin/collections/posts/${sp.id}`}>{sp.titulo}</a>
+        <p className="ok" role="status" id="resultado">
+          {sp.ok === 'created' ? 'Rascunho criado' : sp.ok === 'updated' ? 'Rascunho atualizado' : 'Nada alterado'} — post{' '}
+          <strong id="post-id">{sp.id}</strong>: {sp.titulo}
         </p>
       )}
+      {sp.aviso && <p className="err">{sp.aviso}</p>}
       {sp.imagem && <p className="err">{sp.imagem}</p>}
-      {sp.erro && <p className="err">Não foi possível importar: {sp.erro}</p>}
-      <form action={enviar}>
-        <label htmlFor="lead">ID da pauta (opcional — marca a pauta como "virou rascunho")</label>
+      {sp.erro && <p className="err" role="alert" id="resultado">Não foi possível importar: {sp.erro}</p>}
+      <form action="/colar/enviar" method="post" encType="multipart/form-data">
+        <label htmlFor="lead">ID da pauta (opcional — liga o post à pauta; mandar de novo com o mesmo ID atualiza o post)</label>
         <input id="lead" name="lead" defaultValue={sp.lead ?? ''} inputMode="numeric" />
         <label htmlFor="md">Post em markdown</label>
         <textarea id="md" name="md" required placeholder={EXAMPLE} />
         <label htmlFor="foto">Imagem de capa (opcional — foto da caixa ou imagem oficial, até 5 MB)</label>
         <input id="foto" name="foto" type="file" accept="image/jpeg,image/png,image/webp" />
+        <label htmlFor="fotoUrl">…ou link da imagem (JPG, PNG ou WebP, até 5 MB — o painel baixa)</label>
+        <input id="fotoUrl" name="fotoUrl" type="url" placeholder="https://…/imagem-oficial.png" />
         <label htmlFor="fotoAlt">Descrição da imagem</label>
         <input id="fotoAlt" name="fotoAlt" placeholder="Ex.: Caixa do Baralho Batalha de Liga Mega Greninja ex" />
         <label htmlFor="fotoCredito">Crédito da imagem</label>
@@ -101,7 +61,7 @@ export default async function Colar({ searchParams }: { searchParams: Promise<Re
       </form>
       <p className="sub" style={{ marginTop: 24 }}>
         Campos aceitos: os mesmos da API (title, seoTitle, dek, category, format, tags, sources, isRumor, faq, priceTable, whereToBuy,
-        verdict, topCut, heroImage, agentNotes). A imagem enviada aqui vira a capa do post e substitui a busca automática. Marcadores <code>{'{{priceTable}}'}</code>, <code>{'{{verdict}}'}</code>,{' '}
+        verdict, topCut, heroImage, heroImageUrl, agentNotes). A foto ou o link enviados aqui viram a capa e substituem a busca automática; se o link falhar, o rascunho entra sem capa e o aviso vai para as notas do revisor. Marcadores <code>{'{{priceTable}}'}</code>, <code>{'{{verdict}}'}</code>,{' '}
         <code>{'{{topCut}}'}</code> e <code>{'{{whereToBuy}}'}</code> posicionam os blocos.
       </p>
     </>
