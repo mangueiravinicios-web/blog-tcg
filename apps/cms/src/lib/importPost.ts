@@ -118,7 +118,7 @@ export const saveCoverMedia = async (payload: Payload, req: PayloadRequest, f: C
 
 /** Troca só a capa do post (como o usuário de quem enviou: agente continua sem publicar). */
 export const setPostCover = (payload: Payload, req: PayloadRequest, postId: string | number, mediaId: string | number) =>
-  payload.update({ collection: 'posts', id: postId, draft: true, req, depth: 0, data: { heroImage: mediaId } as any })
+  payload.update({ collection: 'posts', id: postId, draft: true, req, depth: 0, data: { heroImage: mediaId } as any, context: { skipTelegram: true } })
 
 export const COVER_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 export const COVER_MAX = 5 * 1024 * 1024
@@ -350,10 +350,10 @@ export const importPost = async (
 
   if (existing) {
     // Atualiza o rascunho em revisão (mantém slug e externalId originais). Nunca publica.
-    const doc = await payload.update({ collection: 'posts', id: existing.id, draft: true, req, depth: 0, data: data as any })
+    const doc = await payload.update({ collection: 'posts', id: existing.id, draft: true, req, depth: 0, data: data as any, context: { skipTelegram: Boolean(opts.skipCover) } })
     return { ok: true, id: doc.id, slug: doc.slug as string, status: 'updated', adminUrl: `${adminBase}/${doc.id}`, imageWarning }
   }
 
-  const doc = await payload.create({ collection: 'posts', draft: true, req, depth: 0, data: { ...data, externalId } as any })
+  const doc = await payload.create({ collection: 'posts', draft: true, req, depth: 0, data: { ...data, externalId } as any, context: { skipTelegram: Boolean(opts.skipCover) } })
   return { ok: true, id: doc.id, slug: doc.slug as string, status: 'created', adminUrl: `${adminBase}/${doc.id}`, imageWarning }
 }

@@ -1,4 +1,4 @@
-import type { CollectionBeforeChangeHook, CollectionConfig } from 'payload'
+import type { CollectionAfterChangeHook, CollectionBeforeChangeHook, CollectionConfig } from 'payload'
 import { APIError, slugField } from 'payload'
 import { hasRole, isLoggedIn, isStaff, publishedOrLoggedIn } from '../lib/access'
 import { slugifyField } from '../lib/slugify'
@@ -8,6 +8,7 @@ import { isEmptyRichText } from '../lib/lexicalBuild'
 import { POST_FORMATS, templateFor, type PostFormat } from '../lib/templates'
 import { buildSocialTexts } from '../lib/socialText'
 import { autoHeroImage, pagesFromPost } from '../lib/officialImage'
+import { notifyReview, telegramEnabled } from '../lib/telegram'
 
 export const EDITORIAL_STATUSES = [
   { label: '1 · Rascunho', value: 'rascunho' },
@@ -127,6 +128,16 @@ const fillSocialTexts: CollectionBeforeChangeHook = async ({ data, req }) => {
   return data
 }
 
+/** Post que entra (ou volta) "Em revisão" pelo agente: avisa o dono no Telegram. */
+const notifyTelegram: CollectionAfterChangeHook = async ({ doc, previousDoc, operation, req, context }) => {
+  if (context?.skipTelegram || !telegramEnabled() || doc.editorialStatus !== 'revisao') return doc
+  const entered = operation === 'create' || previousDoc?.editorialStatus !== 'revisao'
+  const agentUpdate = hasRole(req, 'agent') && operation === 'update'
+  if (!entered && !agentUpdate) return doc
+  await notifyReview(req.payload, doc, entered ? 'novo' : 'atualizado')
+  return doc
+}
+
 export const Posts: CollectionConfig = {
   slug: 'posts',
   labels: { singular: 'Post', plural: 'Posts' },
@@ -153,7 +164,7 @@ export const Posts: CollectionConfig = {
   },
   hooks: {
     beforeChange: [editorialFlow, fillHeroImage, fillSocialTexts],
-    afterChange: [rebuildOnChange('Post')],
+    afterChange: [rebuildOnChange('Post'), notifyTelegram],
     afterDelete: [rebuildOnDelete('Post')],
   },
   indexes: [{ fields: ['editorialStatus', 'scheduledFor'] }],

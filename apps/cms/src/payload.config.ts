@@ -15,6 +15,8 @@ import { Leads } from './collections/Leads'
 import { AgentInbox } from './collections/AgentInbox'
 import { leadsBulk } from './endpoints/leads'
 import { inboxProcess } from './endpoints/inbox'
+import { telegramDigest, telegramWebhook } from './endpoints/telegram'
+import { ensureWebhook } from './lib/telegram'
 import { Pages } from './collections/Pages'
 import { Posts } from './collections/Posts'
 import { SocialShares } from './collections/SocialShares'
@@ -61,7 +63,7 @@ export default buildConfig({
   csrf: [webURL, serverURL],
   collections: [Posts, SocialShares, Leads, AgentInbox, Categories, Tags, Pages, Media, Stores, AffiliateLinks, Users],
   globals: [SiteSettings, Affiliates],
-  endpoints: [importDrafts, importCheck, leadsBulk, inboxProcess, publishDue, socialShare],
+  endpoints: [importDrafts, importCheck, leadsBulk, inboxProcess, publishDue, socialShare, telegramWebhook, telegramDigest],
   editor: richTextEditor,
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },
@@ -135,6 +137,8 @@ export default buildConfig({
   ],
   onInit: async (payload) => {
     await seedIfEmpty(payload).catch((err) => payload.logger.error({ err, msg: '[seed] falhou' }))
+    // Robô de revisão: liga o webhook no endereço do painel (só chama a API se mudou)
+    void ensureWebhook(payload)
     // Fora de ambientes serverless (dev local, VPS) o próprio servidor publica os agendados.
     if (!isServerless && process.env.DISABLE_INTERNAL_SCHEDULER !== 'true') {
       setInterval(() => {

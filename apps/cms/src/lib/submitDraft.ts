@@ -1,6 +1,7 @@
 import type { Payload, PayloadRequest } from 'payload'
 import { COVER_MAX, COVER_TYPES, importPost, saveCoverMedia, setPostCover } from './importPost'
 import { parseMarkdownFile } from './parseMarkdownFile'
+import { notifyReview } from './telegram'
 
 export type DraftSubmission = {
   markdown: string
@@ -56,6 +57,9 @@ export const submitDraft = async (payload: Payload, req: PayloadRequest, sub: Dr
         credit: sub.imageCredit?.trim() || undefined,
       })
       await setPostCover(payload, req, res.id, mediaId)
+      // O aviso do Telegram ficou para depois da capa (o import pulou o aviso)
+      const post = await payload.findByID({ collection: 'posts', id: res.id, draft: true, depth: 0, overrideAccess: true })
+      await notifyReview(payload, post, res.status === 'created' ? 'novo' : 'atualizado')
     }
 
     if (lead) {
