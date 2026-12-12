@@ -25,6 +25,7 @@ import { Tags } from './collections/Tags'
 import { Users } from './collections/Users'
 import { importCheck, importDrafts } from './endpoints/importDrafts'
 import { publishDue } from './endpoints/publishDue'
+import { retryCovers } from './endpoints/retryCovers'
 import { socialShare } from './endpoints/socialShare'
 import { Affiliates } from './globals/Affiliates'
 import { SiteSettings } from './globals/SiteSettings'
@@ -63,7 +64,7 @@ export default buildConfig({
   csrf: [webURL, serverURL],
   collections: [Posts, SocialShares, Leads, AgentInbox, Categories, Tags, Pages, Media, Stores, AffiliateLinks, Users],
   globals: [SiteSettings, Affiliates],
-  endpoints: [importDrafts, importCheck, leadsBulk, inboxProcess, publishDue, socialShare, telegramWebhook, telegramDigest],
+  endpoints: [importDrafts, importCheck, leadsBulk, inboxProcess, publishDue, socialShare, telegramWebhook, telegramDigest, retryCovers],
   editor: richTextEditor,
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },
