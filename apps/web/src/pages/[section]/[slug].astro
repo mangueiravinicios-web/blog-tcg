@@ -3,6 +3,7 @@ import Base from '../../layouts/Base.astro'
 import Breadcrumbs from '../../components/Breadcrumbs.astro'
 import PostCard from '../../components/PostCard.astro'
 import RumorBadge from '../../components/RumorBadge.astro'
+import ShareButtons from '../../components/ShareButtons.astro'
 import { authorPath, categoryPath, getLookups, getPosts, getSettings, mediaUrl, postPath, tagPath } from '../../lib/cms'
 import { formatDate, formatDateTime, formatDay, readingMinutes } from '../../lib/format'
 import { figure, plainText, renderRichText } from '../../lib/richtext'
@@ -103,6 +104,8 @@ const ld = graph(article(site, post, words), organization(site), breadcrumbs(sit
         <dl>{post.faq.map((f) => <div><dt>{f.question}</dt><dd>{f.answer}</dd></div>)}</dl>
       </section>
     )}
+
+    <div class="wrap"><ShareButtons url={absolute(site, postPath(post))} title={post.title} /></div>
 
     <footer class="post-footer wrap">
       {post.sources && post.sources.length > 0 && (

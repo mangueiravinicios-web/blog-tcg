@@ -1,13 +1,18 @@
 import type { Config } from '@netlify/functions'
+import { pendingWork } from '../lib/hasWork'
 
-// A cada 5 minutos, transforma em posts "Em revisão" os rascunhos que o Duet deixou na Caixa (tabela blog.agent_inbox).
+// A cada 5 minutos: importa a Caixa do Duet e publica os agendados cuja hora chegou.
+// Antes, uma consulta rápida no banco: sem trabalho, o painel nem é acordado.
 export default async () => {
   const base = process.env.CMS_PUBLIC_URL ?? process.env.URL
-  const res = await fetch(`${base}/api/inbox/process`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${process.env.CRON_SECRET}` },
-  })
-  console.log('[import-inbox]', res.status, await res.text())
+  const work = await pendingWork()
+  const call = async (path: string) => {
+    const res = await fetch(`${base}${path}`, { method: 'POST', headers: { Authorization: `Bearer ${process.env.CRON_SECRET}` } })
+    console.log(`[tick] ${path}`, res.status, await res.text())
+  }
+  if (!work || work.inbox > 0) await call('/api/inbox/process')
+  if (!work || work.due > 0) await call('/api/publish-due')
+  if (work && !work.inbox && !work.due) console.log('[tick] nada a fazer')
 }
 
 export const config: Config = { schedule: '*/5 * * * *' }

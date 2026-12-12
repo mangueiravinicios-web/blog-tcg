@@ -221,6 +221,29 @@ export const tablesToLists = (md: string) => {
   return out.join('\n')
 }
 
+const brlToNumber = (v: string) => Number(v.replace(/\./g, '').replace(',', '.'))
+
+/**
+ * Números que não batem: todo valor em R$ do texto (linha fina, corpo, FAQ, destaque) precisa aparecer
+ * nas tabelas do post (preços, onde comprar, valor das cartas), com folga de R$ 1 para arredondamento.
+ * Só avisa o revisor; não bloqueia.
+ */
+export const numberWarnings = (input: ImportInput): string[] => {
+  const known: number[] = []
+  for (const o of [...(input.priceTable?.offers ?? []), ...(input.whereToBuy?.items ?? [])]) if (typeof o.price === 'number') known.push(o.price)
+  const cv = input.cardValue
+  if (cv?.productPrice) known.push(cv.productPrice)
+  for (const c of cv?.cards ?? []) for (const v of [c.unitPrice, c.mypPrice]) if (typeof v === 'number') known.push(v)
+  if (!known.length) return []
+  const text = [input.dek, input.markdown, input.highlight?.text, ...(input.faq ?? []).map((f) => f.answer)].filter(Boolean).join('\n')
+  const found = new Set<string>()
+  for (const m of text.matchAll(/R\$\s?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)/g)) {
+    const v = brlToNumber(m[1])
+    if (v >= 5 && !known.some((k) => Math.abs(k - v) <= 1)) found.add(m[0].replace(/\s+/g, ' '))
+  }
+  return found.size ? [`Conferir números: ${[...found].join(', ')} no texto não aparece(m) nas tabelas do post.`] : []
+}
+
 /** Autoria dos posts feitos pelos agentes: quem aparece como autor no site (o dono, que revisa e assina). */
 const defaultAuthors = async (payload: Payload) => {
   const { docs } = await payload.find({ collection: 'users', where: { showAsAuthor: { equals: true } }, limit: 1, depth: 0, overrideAccess: true, sort: 'createdAt' })
@@ -361,7 +384,8 @@ export const importPost = async (
     if (imageWarning) imageWarning = `${imageWarning} A capa anterior foi mantida.`
   }
   // Sem capa: avisa o revisor nas notas (e quem importou, no retorno)
-  const agentNotes = [input.agentNotes, imageWarning && `⚠ ${imageWarning}`].filter(Boolean).join('\n\n') || undefined
+  const agentNotes =
+    [input.agentNotes, imageWarning && `⚠ ${imageWarning}`, ...numberWarnings(input).map((w) => `⚠ ${w}`)].filter(Boolean).join('\n\n') || undefined
 
   const data = {
     title: input.title.trim(),

@@ -1,0 +1,44 @@
+---
+/**
+ * Compartilhar: WhatsApp, X, Threads, Telegram e copiar link. Funciona sem JavaScript;
+ * no celular, "Compartilhar" abre a folha nativa. Cada rede leva utm_source para medir de onde vem o leitor.
+ */
+interface Props { url: string; title: string }
+const { url, title } = Astro.props
+const tagged = (src: string) => `${url}${url.includes('?') ? '&' : '?'}utm_source=${src}&utm_medium=social&utm_campaign=compartilhar`
+const enc = encodeURIComponent
+const links = [
+  { name: 'WhatsApp', href: `https://wa.me/?text=${enc(`${title} ${tagged('whatsapp')}`)}` },
+  { name: 'X', href: `https://x.com/intent/post?text=${enc(title)}&url=${enc(tagged('x'))}` },
+  { name: 'Threads', href: `https://www.threads.net/intent/post?text=${enc(`${title} ${tagged('threads')}`)}` },
+  { name: 'Telegram', href: `https://t.me/share/url?url=${enc(tagged('telegram'))}&text=${enc(title)}` },
+]
+---
+<section class="share" aria-label="Compartilhar este post" data-pagefind-ignore>
+  <p class="share-title">Compartilhe</p>
+  <ul>
+    <li class="share-native" hidden><button type="button" data-url={url} data-title={title}>Compartilhar</button></li>
+    {links.map((l) => <li><a href={l.href} target="_blank" rel="noopener nofollow">{l.name}</a></li>)}
+    <li><button type="button" class="share-copy" data-url={url}>Copiar link</button></li>
+  </ul>
+</section>
+<script>
+  for (const box of document.querySelectorAll<HTMLElement>('.share')) {
+    const native = box.querySelector<HTMLElement>('.share-native')
+    const nb = native?.querySelector('button')
+    if (native && nb && typeof navigator.share === 'function') {
+      native.hidden = false
+      nb.addEventListener('click', () => navigator.share({ title: nb.dataset.title, url: nb.dataset.url }).catch(() => {}))
+    }
+    const copy = box.querySelector<HTMLButtonElement>('.share-copy')
+    copy?.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(copy.dataset.url ?? location.href)
+        copy.textContent = 'Link copiado'
+      } catch {
+        copy.textContent = 'Não deu para copiar'
+      }
+      setTimeout(() => (copy.textContent = 'Copiar link'), 2500)
+    })
+  }
+</script>

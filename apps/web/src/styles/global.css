@@ -185,7 +185,14 @@ main { padding-block: 2rem 4rem; min-height: 60vh; }
 .youtube figcaption { font-size: var(--text-xs); color: var(--muted); margin-top: 0.5rem; }
 
 /* FAQ, fontes, tags */
-.faq, .post-footer { margin-top: 3rem; }
+.faq, .share { margin: 2rem 0 1.5rem; }
+.share-title { margin: 0 0 0.5rem; font-size: var(--text-xs); font-weight: 700; color: var(--muted, inherit); }
+.share ul { list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0; margin: 0; }
+.share a, .share button { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0 0.9rem; border: 1px solid var(--line); border-radius: 999px; background: none; color: inherit; font: inherit; font-size: var(--text-sm); font-weight: 600; text-decoration: none; cursor: pointer; }
+.share a:hover, .share button:hover { border-color: var(--accent); color: var(--accent); }
+.share-native button { background: var(--accent); border-color: var(--accent); color: #fff; }
+.share-native button:hover { color: #fff; opacity: 0.9; }
+.post-footer { margin-top: 3rem; }
 .faq h2, .sources h2 { font-size: var(--text-sm); color: var(--muted); margin: 0 0 0.75rem; }
 .faq dl { margin: 0; }
 .faq dt { font-weight: 700; margin-top: 1rem; }
