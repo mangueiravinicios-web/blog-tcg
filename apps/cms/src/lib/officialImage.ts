@@ -81,6 +81,38 @@ export const imagesFromHtml = (html: string, base: string) => {
   return [...new Set(out.map((u) => new URL(u, base).href))].filter((u) => !SKIP_IMAGES.test(u))
 }
 
+/** Fotos grandes do corpo da página (<img>), para quando só a imagem de compartilhamento não basta. */
+export const bodyImagesFromHtml = (html: string, base: string) => {
+  const out: string[] = []
+  for (const tag of html.match(/<img\s[^>]*>/gi) ?? []) {
+    const srcset = tag.match(/srcset=["']([^"']+)["']/i)?.[1]
+    // no srcset, a última opção costuma ser a maior
+    const fromSet = srcset?.split(',').map((s) => s.trim().split(/\s+/)[0]).filter(Boolean).pop()
+    const src = fromSet || tag.match(/(?:data-src|src)=["']([^"']+)["']/i)?.[1]
+    if (!src || src.startsWith('data:')) continue
+    const w = Number(tag.match(/width=["']?(\d+)/i)?.[1] ?? 0)
+    if (w && w < 400) continue
+    try {
+      out.push(new URL(decode(src), base).href)
+    } catch {
+      /* link quebrado */
+    }
+  }
+  return [...new Set(out)].filter((u) => !SKIP_IMAGES.test(u) && !/\.(svg|gif)(\?|$)/i.test(u))
+}
+
+/** Impressão digital da foto (8x8 em tons de cinza): fotos iguais em sites diferentes dão quase o mesmo valor. */
+export const imageHash = async (data: Buffer) => {
+  const px = await sharp(data).resize(8, 8, { fit: 'fill' }).grayscale().raw().toBuffer()
+  const avg = px.reduce((a, b) => a + b, 0) / px.length
+  return Array.from(px, (v) => (v > avg ? '1' : '0')).join('')
+}
+const sameImage = (a: string, b: string) => {
+  let d = 0
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) d++
+  return d <= 6
+}
+
 const get = async (url: string, timeoutMs = 12000) => {
   const ctrl = new AbortController()
   const t = setTimeout(() => ctrl.abort(), timeoutMs)
@@ -123,6 +155,63 @@ export const findOfficialImage = async (pages: ImageCandidatePage[], log?: (m: s
     }
   }
   return null
+}
+
+/**
+ * Até `max` fotos diferentes entre as páginas citadas (oficiais primeiro).
+ * Pula fotos quase iguais às de `skipHashes` (a capa que o post já tem, por exemplo) e entre si.
+ */
+export const findImages = async (
+  pages: ImageCandidatePage[],
+  { max = 2, skipHashes = [] as string[], log }: { max?: number; skipHashes?: string[]; log?: (m: string) => void } = {},
+): Promise<FoundImage[]> => {
+  const found: FoundImage[] = []
+  const hashes = [...skipHashes]
+  const tried = new Set<string>()
+  for (const page of rankPages(pages).slice(0, 8)) {
+    if (found.length >= max) break
+    try {
+      const res = await get(page.url)
+      if (!res.ok || !(res.headers.get('content-type') ?? '').includes('html')) continue
+      const html = (await res.text()).slice(0, 800_000)
+      const urls = [...imagesFromHtml(html, page.url).slice(0, 3), ...bodyImagesFromHtml(html, page.url).slice(0, 6)]
+      let perPage = 0
+      for (const imageUrl of urls) {
+        if (found.length >= max || perPage >= 2 || tried.has(imageUrl)) continue
+        tried.add(imageUrl)
+        const img = await fetchImage(imageUrl).catch(() => null)
+        if (!img) continue
+        const hash = await imageHash(img.data).catch(() => '')
+        if (hash && hashes.some((h) => sameImage(h, hash))) continue
+        if (hash) hashes.push(hash)
+        found.push({ ...img, pageUrl: page.url, imageUrl, official: isOfficial(page.url), siteName: page.name || host(page.url) })
+        perPage++
+      }
+    } catch (e) {
+      log?.(`[imagem] ${page.url}: ${(e as Error).message}`)
+    }
+  }
+  return found
+}
+
+/** Grava uma foto encontrada na Biblioteca de mídia, com crédito da fonte. Devolve o id. */
+export const saveFoundImage = async (payload: Payload, req: PayloadRequest | undefined, found: FoundImage, alt: string) => {
+  const ext = found.type.split('/')[1] === 'jpeg' ? 'jpg' : found.type.split('/')[1]
+  const slug = alt
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .slice(0, 60)
+    .replace(/-$/, '')
+  const doc = await payload.create({
+    collection: 'media',
+    data: { alt, credit: `Divulgação/${found.siteName}`, creditUrl: found.pageUrl },
+    file: { data: found.data, mimetype: found.type, name: `${slug}-${Date.now().toString(36)}.${ext}`, size: found.data.length },
+    req,
+    overrideAccess: true,
+  })
+  return doc.id
 }
 
 /** Busca e grava na Biblioteca de mídia com crédito da fonte. Devolve o id ou null. */

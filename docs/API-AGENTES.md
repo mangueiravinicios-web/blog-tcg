@@ -99,6 +99,10 @@ Custo estimado da API: triagem ~US$ 0,01 por rodada; cada rascunho ~US$ 0,05–0
 Se o rascunho não trouxer `heroImage`, o painel procura sozinho uma foto do produto: primeiro em `imagePage` (opcional), depois nas `sources` e nos links de preço e "onde comprar". Páginas oficiais (pokemon.com, tcg.pokemon.com, pokemoncenter.com, pokemon-card.com, copag.com.br) vêm antes das lojas. A imagem precisa ter pelo menos 600 px de largura; logos e páginas de busca são ignorados. O crédito fica como "Divulgação/<site>" com link para a página.
 A busca roda de novo quando o post é aprovado sem imagem. Se nada servir, o post usa a capa automática.
 
+**Pelo menos 2 fotos por post.** A cada 30 minutos o painel olha os posts em revisão, aprovados ou agendados. Se algum tiver menos de 2 fotos (capa + fotos no texto), ele procura fotos diferentes nas páginas citadas (imagem de compartilhamento e fotos grandes do corpo da página, oficiais primeiro). A mesma foto vinda de outro site não conta como nova. A primeira vira capa, se faltar capa, e as outras entram no texto depois do 2º parágrafo, com crédito da fonte. Por isso vale citar mais de uma página com foto do produto.
+
+**Posts de meta e torneio** (formatos `meta` e `torneio`) não têm foto de produto: as fotos são as cartas principais. O painel pega as tags do tipo Deck ou Pokémon, na ordem do post (a primeira é a principal), busca a carta na Pokémon TCG API (pokemontcg.io) e monta a capa com até 3 cartas lado a lado; a carta principal entra sozinha no texto. Por isso, em post de meta, marque como tag (tipo Deck) cada deck citado, com o nome em inglês da carta (ex.: `Dragapult ex`, `N's Zoroark ex`). Opcional: `POKEMONTCG_API_KEY` na Netlify aumenta o limite de buscas.
+
 Dica para os agentes: sempre que existir, ponha a página oficial do produto em `sources` ou em `imagePage`.
 
 ## Reenvio atualiza o rascunho
