@@ -6,7 +6,7 @@ import RumorBadge from './RumorBadge.astro'
 import { coverPath } from '../lib/cover'
 interface Props { post: Post; variant?: 'lead' | 'default' | 'compact'; showCategory?: boolean; headingLevel?: 2 | 3 }
 const { post, variant = 'default', showCategory = true, headingLevel = 2 } = Astro.props
-const H = `h${headingLevel}`
+const H = `h${headingLevel}` as any
 const img = post.heroImage
 const thumb = variant === 'lead' ? img?.sizes?.wide ?? img?.sizes?.content : img?.sizes?.card
 ---

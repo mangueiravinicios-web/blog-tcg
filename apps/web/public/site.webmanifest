@@ -1,0 +1,14 @@
+{
+  "name": "Nocaute TCG",
+  "short_name": "Nocaute TCG",
+  "description": "Notícias de Pokémon TCG para quem joga e coleciona no Brasil",
+  "lang": "pt-BR",
+  "start_url": "/?utm_source=app",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#d93d25",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
