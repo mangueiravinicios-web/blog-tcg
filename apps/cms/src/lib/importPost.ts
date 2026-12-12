@@ -98,6 +98,23 @@ const offerToRow = async (payload: Payload, req: PayloadRequest, o: ImportOffer)
 
 const IMAGE_UA = 'Mozilla/5.0 (compatible; NocauteTCGBot/1.0; +https://nocautetcg.com.br)'
 
+export type CoverFile = { data: Buffer; mimetype: string; name: string; alt: string; credit?: string; creditUrl?: string }
+
+/** Grava um arquivo de imagem na Biblioteca de mídia (usado pelo /colar e pelas URLs do cabeçalho). Devolve o id. */
+export const saveCoverMedia = async (payload: Payload, req: PayloadRequest, f: CoverFile) => {
+  const doc = await payload.create({
+    collection: 'media',
+    data: { alt: f.alt, credit: f.credit, creditUrl: f.creditUrl } as any,
+    file: { data: f.data, mimetype: f.mimetype, name: f.name, size: f.data.length },
+    req,
+  })
+  return doc.id
+}
+
+/** Troca só a capa do post. overrideAccess: o agente não ganha outras permissões de edição no post. */
+export const setPostCover = (payload: Payload, postId: string | number, mediaId: string | number) =>
+  payload.update({ collection: 'posts', id: postId, data: { heroImage: mediaId } as any, overrideAccess: true })
+
 const uploadImage = async (payload: Payload, req: PayloadRequest, img: HeroImageInput) => {
   const res = await fetch(img.url, { headers: { 'User-Agent': IMAGE_UA, Accept: 'image/*' }, redirect: 'follow' })
   if (!res.ok) throw new Error(`Não consegui baixar a imagem (${res.status})`)
@@ -107,13 +124,45 @@ const uploadImage = async (payload: Payload, req: PayloadRequest, img: HeroImage
   if (data.length > 15 * 1024 * 1024) throw new Error('Imagem maior que 15 MB')
   const ext = type.split('/')[1]?.split(';')[0] ?? 'jpg'
   const name = `${toSlug(img.alt) ?? 'imagem'}-${Date.now().toString(36)}.${ext}`
-  const doc = await payload.create({
-    collection: 'media',
-    data: { alt: img.alt, credit: img.credit, creditUrl: img.creditUrl },
-    file: { data, mimetype: type, name, size: data.length },
-    req,
-  })
-  return doc.id
+  return saveCoverMedia(payload, req, { data, mimetype: type, name, alt: img.alt, credit: img.credit, creditUrl: img.creditUrl })
+}
+
+/**
+ * Capa do post: tenta as URLs do cabeçalho (heroImage, em ordem) e, se nenhuma servir, a busca automática
+ * da foto oficial nas páginas citadas. Devolve o id da mídia ou o aviso para o revisor.
+ */
+const resolveCover = async (payload: Payload, req: PayloadRequest, input: ImportInput) => {
+  let heroImage: string | number | undefined
+  const imageErrors: string[] = []
+  const candidates = (Array.isArray(input.heroImage) ? input.heroImage : input.heroImage ? [input.heroImage] : []).filter((i) => i?.url)
+  for (const img of candidates) {
+    try {
+      heroImage = await uploadImage(payload, req, { ...img, alt: img.alt || input.title })
+      break
+    } catch (e) {
+      imageErrors.push(`${img.url}: ${(e as Error).message}`)
+      payload.logger.warn(`[import] imagem ignorada: ${(e as Error).message}`)
+    }
+  }
+  // Sem imagem: tenta a foto oficial nas páginas citadas (oficiais primeiro, depois lojas)
+  if (!heroImage) {
+    try {
+      const pages = [
+        ...(input.imagePage ? [{ url: input.imagePage }] : []),
+        ...(input.sources ?? []).filter((s) => s.url).map((s) => ({ url: s.url!, name: s.name })),
+        ...(input.priceTable?.offers ?? []).filter((o) => o.url).map((o) => ({ url: o.url!, name: o.store })),
+        ...(input.whereToBuy?.items ?? []).filter((o) => o.url).map((o) => ({ url: o.url!, name: o.store })),
+      ]
+      heroImage = (await autoHeroImage(payload, req, { title: input.title, pages })) ?? undefined
+    } catch (e) {
+      imageErrors.push(`busca automática: ${(e as Error).message}`)
+      payload.logger.warn(`[import] busca de imagem falhou: ${(e as Error).message}`)
+    }
+  }
+  const imageWarning = heroImage
+    ? undefined
+    : `Sem imagem de destaque. ${imageErrors.length ? `Tentativas: ${imageErrors.join(' | ')}` : 'Nenhuma URL de imagem nem página oficial com foto.'}`.slice(0, 1000)
+  return { heroImage, imageWarning }
 }
 
 /** Troca parágrafos-marcador ({{priceTable}} etc.) pelos blocos; o que sobrar vai para o fim. */
@@ -152,6 +201,8 @@ export const importPost = async (
   req: PayloadRequest,
   input: ImportInput,
   origin: 'agente' | 'arquivo',
+  /** skipCover: quem chama já tem a capa (foto enviada no /colar) — não baixa nem busca imagem */
+  opts: { skipCover?: boolean } = {},
 ): Promise<ImportResult> => {
   const error = validateImport(input)
   if (error) return { ok: false, error, input: input?.title }
@@ -169,7 +220,15 @@ export const importPost = async (
   })
   const adminBase = `${process.env.CMS_PUBLIC_URL ?? ''}/admin/collections/posts`
   if (dup.docs[0]) {
-    return { ok: true, id: dup.docs[0].id, slug: dup.docs[0].slug as string, status: 'duplicate', adminUrl: `${adminBase}/${dup.docs[0].id}` }
+    const existing = dup.docs[0] as any
+    let imageWarning: string | undefined
+    // Post já existia sem capa e o reenvio traz imagem: só põe a capa
+    if (!opts.skipCover && !existing.heroImage && input.heroImage) {
+      const cover = await resolveCover(payload, req, input)
+      if (cover.heroImage) await setPostCover(payload, existing.id, cover.heroImage)
+      imageWarning = cover.imageWarning
+    }
+    return { ok: true, id: existing.id, slug: existing.slug as string, status: 'duplicate', adminUrl: `${adminBase}/${existing.id}`, imageWarning }
   }
 
   const catSlug = toSlug(input.category)
@@ -217,37 +276,8 @@ export const importPost = async (
   if (input.topCut?.rows?.length) blocks.topCut = block('topCut', { ...input.topCut, title: input.topCut.title ?? 'Top 8' })
   content = placeBlocks(content, blocks)
 
-  let heroImage: string | number | undefined
-  const imageErrors: string[] = []
-  const candidates = (Array.isArray(input.heroImage) ? input.heroImage : input.heroImage ? [input.heroImage] : []).filter((i) => i?.url)
-  for (const img of candidates) {
-    try {
-      heroImage = await uploadImage(payload, req, { ...img, alt: img.alt || input.title })
-      break
-    } catch (e) {
-      imageErrors.push(`${img.url}: ${(e as Error).message}`)
-      payload.logger.warn(`[import] imagem ignorada: ${(e as Error).message}`)
-    }
-  }
-  // Sem imagem: tenta a foto oficial nas páginas citadas (oficiais primeiro, depois lojas)
-  if (!heroImage) {
-    try {
-      const pages = [
-        ...(input.imagePage ? [{ url: input.imagePage }] : []),
-        ...(input.sources ?? []).filter((s) => s.url).map((s) => ({ url: s.url!, name: s.name })),
-        ...(input.priceTable?.offers ?? []).filter((o) => o.url).map((o) => ({ url: o.url!, name: o.store })),
-        ...(input.whereToBuy?.items ?? []).filter((o) => o.url).map((o) => ({ url: o.url!, name: o.store })),
-      ]
-      heroImage = (await autoHeroImage(payload, req, { title: input.title, pages })) ?? undefined
-    } catch (e) {
-      imageErrors.push(`busca automática: ${(e as Error).message}`)
-      payload.logger.warn(`[import] busca de imagem falhou: ${(e as Error).message}`)
-    }
-  }
+  const { heroImage, imageWarning } = opts.skipCover ? { heroImage: undefined, imageWarning: undefined } : await resolveCover(payload, req, input)
   // Sem capa: avisa o revisor nas notas (e quem importou, no retorno)
-  const imageWarning = heroImage
-    ? undefined
-    : `Sem imagem de destaque. ${imageErrors.length ? `Tentativas: ${imageErrors.join(' | ')}` : 'Nenhuma URL de imagem nem página oficial com foto.'}`.slice(0, 1000)
   const agentNotes = [input.agentNotes, imageWarning && `⚠ ${imageWarning}`].filter(Boolean).join('\n\n') || undefined
 
   const doc = await payload.create({

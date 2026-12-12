@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import { importPost } from '@/lib/importPost'
+import { importPost, saveCoverMedia, setPostCover } from '@/lib/importPost'
 import { parseMarkdownFile } from '@/lib/parseMarkdownFile'
 import { requireUser } from '../session'
 
@@ -36,27 +36,29 @@ async function enviar(formData: FormData) {
   let target = '/colar?'
   try {
     const input = parseMarkdownFile(md)
-    const res = await importPost(payload, req, input, 'agente')
+    // Foto enviada aqui vira a capa e dispensa as URLs do cabeçalho e a busca automática
+    const fotoField = formData.get('foto')
+    const foto = fotoField instanceof File && fotoField.size > 0 ? fotoField : null
+    if (foto) {
+      if (!foto.type.startsWith('image/')) throw new Error('O arquivo de imagem precisa ser JPG, PNG ou WebP.')
+      if (foto.size > 5 * 1024 * 1024) throw new Error('A imagem passa de 5 MB. Reduza a foto e envie de novo.')
+    }
+    const res = await importPost(payload, req, input, 'agente', { skipCover: Boolean(foto) })
     if (!res.ok) {
       target += `erro=${encodeURIComponent(res.error)}`
     } else {
       if (leadId) {
         await payload.update({ collection: 'leads', id: leadId, req, data: { status: 'rascunho', post: res.id } as any }).catch(() => null)
       }
-      const foto = formData.get('foto')
-      if (foto instanceof File && foto.size > 0) {
-        if (!foto.type.startsWith('image/')) throw new Error('O arquivo de imagem precisa ser JPG, PNG ou WebP.')
-        if (foto.size > 5 * 1024 * 1024) throw new Error('A imagem passa de 5 MB. Reduza a foto e envie de novo.')
-        const alt = String(formData.get('fotoAlt') ?? '').trim() || input.title
-        const credit = String(formData.get('fotoCredito') ?? '').trim() || undefined
-        const media = await payload.create({
-          collection: 'media',
-          req,
-          data: { alt, credit } as any,
-          file: { data: Buffer.from(await foto.arrayBuffer()), mimetype: foto.type, name: foto.name || 'capa.jpg', size: foto.size },
+      if (foto) {
+        const mediaId = await saveCoverMedia(payload, req, {
+          data: Buffer.from(await foto.arrayBuffer()),
+          mimetype: foto.type,
+          name: foto.name || 'capa.jpg',
+          alt: String(formData.get('fotoAlt') ?? '').trim() || input.title,
+          credit: String(formData.get('fotoCredito') ?? '').trim() || undefined,
         })
-        // Só a capa: o agente não ganha outras permissões de edição no post.
-        await payload.update({ collection: 'posts', id: res.id, data: { heroImage: media.id } as any, overrideAccess: true })
+        await setPostCover(payload, res.id, mediaId)
       }
       target += `ok=${encodeURIComponent(res.status)}&id=${res.id}&titulo=${encodeURIComponent(input.title)}`
       if (res.imageWarning) target += `&imagem=${encodeURIComponent(res.imageWarning)}`
