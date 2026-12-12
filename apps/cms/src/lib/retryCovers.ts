@@ -120,6 +120,58 @@ const cardPhotos = async (payload: Payload, post: any, need: number, hasHero: bo
  * Cobre também falhas passageiras (site fora do ar, erro ao gravar o arquivo).
  * Post sem página útil é pulado: sem capa, ele usa a capa automática do site.
  */
+/** Tira das notas do revisor o aviso de "sem imagem" quando a foto já entrou. */
+export const clearImageWarning = (notes?: string | null) =>
+  (notes ?? '')
+    .split(/\n{2,}/)
+    .filter((b) => !/^⚠\s*Sem imagem de destaque/i.test(b.trim()))
+    .join('\n\n')
+    .trim() || null
+
+/**
+ * Fotos que faltam para o post chegar a MIN_IMAGES. Devolve só os campos a mudar
+ * (heroImage, content, agentNotes) ou null se não precisou ou não achou nada.
+ * Meta/torneio sem foto: cartas principais. Os outros: fotos diferentes nas páginas citadas.
+ */
+export const photoPatch = async (payload: Payload, post: any): Promise<Record<string, unknown> | null> => {
+  const hero = id(post.heroImage)
+  const existing = [...(hero ? [hero] : []), ...bodyImageIds(post.content)]
+  if (existing.length >= MIN_IMAGES) return null
+  let ids: (string | number)[] = []
+  if (CARD_FORMATS.includes(post.format) && existing.length === 0) {
+    ids = await cardPhotos(payload, post, MIN_IMAGES, false).catch((err) => {
+      payload.logger.warn({ err, msg: `[imagem] cartas falharam: ${post.title}` })
+      return []
+    })
+  }
+  if (!ids.length) {
+    const pages = pagesFromPost(post)
+    if (!rankPages(pages).length) return null
+    const skipHashes = await hashesOf(payload, existing)
+    const found = await findImages(pages, { max: MIN_IMAGES - existing.length, skipHashes, log: (m) => payload.logger.info(m) })
+    for (const f of found) ids.push(await saveFoundImage(payload, undefined, f, post.title))
+  }
+  if (!ids.length) return null
+  const patch: Record<string, unknown> = {}
+  const forBody = [...ids]
+  if (!hero) patch.heroImage = forBody.shift()
+  if (forBody.length) patch.content = withBodyImages(post.content, forBody)
+  patch.agentNotes = clearImageWarning(post.agentNotes)
+  return patch
+}
+
+/** photoPatch com prazo: na aprovação não dá para esperar a busca inteira. */
+export const photoPatchWithin = async (payload: Payload, post: any, ms: number) =>
+  Promise.race([
+    photoPatch(payload, post).catch(() => null),
+    new Promise<null>((r) => setTimeout(() => r(null), ms)),
+  ])
+
+/**
+ * Rotina de 30 min: posts da fila (revisão, aprovado ou agendado) com menos de MIN_IMAGES fotos.
+ * Cobre também falhas passageiras (site fora do ar, erro ao gravar o arquivo).
+ * Post sem página útil é pulado: sem capa, ele usa a capa automática do site.
+ */
 export const retryMissingCovers = async (payload: Payload, limit = 5) => {
   const since = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString()
   const queue = await payload.find({
@@ -139,58 +191,18 @@ export const retryMissingCovers = async (payload: Payload, limit = 5) => {
   for (const post of queue.docs as any[]) {
     if (tried >= limit) break
     const hero = id(post.heroImage)
-    const existing = [...(hero ? [hero] : []), ...bodyImageIds(post.content)]
-    if (existing.length >= MIN_IMAGES) continue
-    if (CARD_FORMATS.includes(post.format) && existing.length === 0) {
-      // Meta/torneio sem foto: usa as cartas principais (capa com as cartas + a principal no texto)
-      try {
-        const ids = await cardPhotos(payload, post, MIN_IMAGES, false)
-        if (ids.length) {
-          tried++
-          const [heroId, ...rest] = ids
-          await payload.update({
-            collection: 'posts',
-            id: post.id,
-            draft: true,
-            depth: 0,
-            overrideAccess: true,
-            context: { skipTelegram: true },
-            data: { heroImage: heroId, ...(rest.length ? { content: withBodyImages(post.content, rest) } : {}) } as any,
-          })
-          fixed.push(`${post.title} (cartas +${ids.length})`)
-          continue
-        }
-      } catch (err) {
-        payload.logger.warn({ err, msg: `[imagem] cartas falharam: ${post.title}` })
-      }
+    // Aviso velho de "sem imagem" num post que já tem capa: só limpa
+    if (hero && /⚠\s*Sem imagem de destaque/i.test(post.agentNotes ?? '') && [hero, ...bodyImageIds(post.content)].length >= MIN_IMAGES) {
+      await payload.update({ collection: 'posts', id: post.id, draft: true, depth: 0, overrideAccess: true, context: { skipTelegram: true }, data: { agentNotes: clearImageWarning(post.agentNotes) } as any })
+      continue
     }
-    const pages = pagesFromPost(post)
-    if (!rankPages(pages).length) continue
+    if ([...(hero ? [hero] : []), ...bodyImageIds(post.content)].length >= MIN_IMAGES) continue
     tried++
     try {
-      const skipHashes = await hashesOf(payload, existing)
-      const found = await findImages(pages, {
-        max: MIN_IMAGES - existing.length,
-        skipHashes,
-        log: (m) => payload.logger.info(m),
-      })
-      if (!found.length) continue
-      const ids: (string | number)[] = []
-      for (const f of found) ids.push(await saveFoundImage(payload, undefined, f, post.title))
-      const data: Record<string, unknown> = {}
-      const forBody = [...ids]
-      if (!hero) data.heroImage = forBody.shift()
-      if (forBody.length) data.content = withBodyImages(post.content, forBody)
-      await payload.update({
-        collection: 'posts',
-        id: post.id,
-        draft: true,
-        depth: 0,
-        overrideAccess: true,
-        context: { skipTelegram: true },
-        data: data as any,
-      })
-      fixed.push(`${post.title} (+${ids.length})`)
+      const patch = await photoPatch(payload, post)
+      if (!patch) continue
+      await payload.update({ collection: 'posts', id: post.id, draft: true, depth: 0, overrideAccess: true, context: { skipTelegram: true }, data: patch as any })
+      fixed.push(post.title)
     } catch (err) {
       payload.logger.warn({ err, msg: `[imagem] nova tentativa falhou: ${post.title}` })
     }

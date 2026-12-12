@@ -1,14 +1,14 @@
 # Fluxo gratuito: coleta automática + Muse + Claude Duet
 
 ```
-GitHub Actions (grátis, a cada 2 h) ─┐
+Netlify collect-leads (grátis, a cada 2 h) ─┐
                                      ├─▶ Fila de Pautas (/pautas) ─▶ Claude Duet escreve ─▶ /colar ─▶ Painel: "Em revisão" ─▶ você aprova
 Muse (redes sociais, plano grátis) ──┘
 ```
 
 | Peça | Faz | Custo |
 |---|---|---|
-| `collect` (GitHub Actions) | Lê os feeds das fontes e joga manchetes novas na fila de Pautas | Grátis |
+| `collect-leads` (função agendada da Netlify) | Lê as fontes a cada 2 h, todos os dias, e joga manchetes novas na fila de Pautas. Site que bloqueia robô é lido pelo Google Notícias. A mesma notícia vinda de outro site não vira pauta repetida | Grátis |
 | Muse | Vigia X, Instagram, YouTube e perfis japoneses; manda o que for notícia em `/pauta` | Plano gratuito |
 | Claude Duet | Pega pautas, apura, escreve seguindo a skill `pauta-blog-tcg` e cola em `/colar` | Incluído no plano Claude |
 | Você | Revisa, aprova e agenda no painel | — |
@@ -55,7 +55,7 @@ A cada 5 minutos a função `import-inbox` da Netlify importa as linhas "pendent
 
 ## Mensagem para configurar o Claude Duet
 
-> Nos dias úteis às 8h, 11h30 e 16h30 (Brasília), faça a rodada do blog de Pokémon TCG seguindo a skill "pauta-blog-tcg", sem abrir o painel no navegador e sem login: use o conector do Supabase (projeto broadcast-tools) e só as tabelas blog.leads e blog.agent_inbox.
+> Todos os dias às 8h, 11h30 e 16h30 (Brasília), faça a rodada do blog de Pokémon TCG seguindo a skill "pauta-blog-tcg", sem abrir o painel no navegador e sem login: use o conector do Supabase (projeto broadcast-tools) e só as tabelas blog.leads e blog.agent_inbox.
 >
 > 1. Garimpo (sites que bloqueiam a coleta automática). Abra como leitor comum: https://mypcards.com/blog/pokemon, https://www.pokemon.com/us/news, https://www.omelete.com.br/games, https://bulbagarden.net/home/categories/trading-card-game.4/ e https://limitlesstcg.com (só notícias de cartas físicas). Para cada matéria das últimas 48 h, confira se já está na fila com `select id from blog.leads where url = '<link>';`. Se não estiver, cadastre: `insert into blog.leads (title, url, source, channel, language, summary, priority, is_rumor) values ('<manchete>', '<link sem ?utm>', '<site>', 'manual', '<pt|en>', '<por que importa, em 1 frase>', '<3 anúncio oficial | 2 normal | 1 baixa>', <true se não for oficial>);`
 > 2. Ajustes primeiro. Veja se o dono pediu ajuste: `select id, title, note, post_id from blog.leads where status = 'nova' and note like 'AJUSTE%';`. Para cada um, refaça o rascunho atendendo ao pedido (o pedido também está nas notas do post) e envie com o mesmo lead_id; isso atualiza o post. Depois limpe a nota: `update blog.leads set note = null, updated_at = now() where id = <ID>;`

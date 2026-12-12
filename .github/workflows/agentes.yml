@@ -10,8 +10,8 @@
 name: Agentes de pauta
 
 on:
-  schedule:
-    - cron: '23 9-22/2 * * *'   # a cada 2 h, das 06:23 às 18:23 de Brasília — coleta gratuita de pautas
+  # A coleta agendada agora roda na Netlify (função collect-leads, a cada 2 h): o agendamento
+  # do GitHub disparou 1 vez em 28 h. Aqui fica só o disparo manual (coleta, checagem e modo pago).
   workflow_dispatch:
     inputs:
       job:

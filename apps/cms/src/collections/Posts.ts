@@ -7,7 +7,7 @@ import { richTextEditor } from '../lexical'
 import { isEmptyRichText } from '../lib/lexicalBuild'
 import { POST_FORMATS, templateFor, type PostFormat } from '../lib/templates'
 import { buildSocialTexts } from '../lib/socialText'
-import { autoHeroImage, pagesFromPost } from '../lib/officialImage'
+import { photoPatchWithin } from '../lib/retryCovers'
 import { notifyReview, telegramEnabled } from '../lib/telegram'
 
 export const EDITORIAL_STATUSES = [
@@ -83,15 +83,22 @@ const editorialFlow: CollectionBeforeChangeHook = ({ data, originalDoc, operatio
   return data
 }
 
-/** Ao aprovar, se o post não tem imagem, busca a foto oficial nas páginas citadas. */
-const fillHeroImage: CollectionBeforeChangeHook = async ({ data, originalDoc, req }) => {
-  const approving = data.editorialStatus === 'aprovado' && originalDoc?.editorialStatus !== 'aprovado'
-  if (!approving || data.heroImage) return data
+/**
+ * Ao aprovar, agendar ou publicar: completa as fotos (pelo menos 2; meta/torneio usam as cartas).
+ * Busca com prazo de 8 s para não travar o botão; o que faltar a rotina de 30 min completa
+ * enquanto o post não sai (aprovado/agendado).
+ */
+const fillPhotos: CollectionBeforeChangeHook = async ({ data, originalDoc, req, context }) => {
+  if (context?.skipPhotos) return data
+  const was = originalDoc?.editorialStatus
+  const going = ['aprovado', 'agendado', 'publicado'].includes(data.editorialStatus) || data._status === 'published'
+  const already = ['aprovado', 'agendado', 'publicado'].includes(was) && originalDoc?._status === data._status
+  if (!going || already) return data
   try {
-    const id = await autoHeroImage(req.payload, req, { title: data.title, pages: pagesFromPost(data) })
-    if (id) data.heroImage = id
+    const patch = await photoPatchWithin(req.payload, { ...originalDoc, ...data, id: originalDoc?.id }, 8000)
+    if (patch) Object.assign(data, patch)
   } catch (err) {
-    req.payload.logger.warn({ err, msg: '[imagem] busca automática falhou' })
+    req.payload.logger.warn({ err, msg: '[imagem] busca na aprovação falhou' })
   }
   return data
 }
@@ -163,7 +170,7 @@ export const Posts: CollectionConfig = {
     maxPerDoc: 50,
   },
   hooks: {
-    beforeChange: [editorialFlow, fillHeroImage, fillSocialTexts],
+    beforeChange: [editorialFlow, fillPhotos, fillSocialTexts],
     afterChange: [rebuildOnChange('Post'), notifyTelegram],
     afterDelete: [rebuildOnDelete('Post')],
   },
