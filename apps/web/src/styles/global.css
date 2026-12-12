@@ -109,6 +109,14 @@ main { padding-block: 2rem 4rem; min-height: 60vh; }
 .post-hero { margin-block: 2rem 0.5rem; }
 .post-hero img { border-radius: var(--radius); width: 100%; }
 .page-header { margin-bottom: 1rem; }
+/* Computador: título e linha fina mais largos (2–3 linhas em vez de 4–5), texto um pouco mais largo e maior */
+@media (min-width: 1024px) {
+  .post-header.wrap { max-width: calc(52rem + 2 * var(--gutter)); }
+  .post-header .dek { max-width: 44rem; }
+  .prose, .toc.wrap { --measure: 43rem; }
+  article .wrap { --measure: 43rem; }
+  .prose { font-size: 1.15rem; }
+}
 
 .toc details { margin-top: 1.5rem; border: 1px solid var(--line); border-radius: var(--radius); padding: 0.7rem 1rem; font-size: var(--text-sm); }
 .toc summary { cursor: pointer; font-weight: 600; }
@@ -116,7 +124,7 @@ main { padding-block: 2rem 4rem; min-height: 60vh; }
 
 .prose { font-family: var(--font-text); font-size: var(--text-base); line-height: var(--leading-text); margin-top: 2rem; }
 .prose > * + * { margin-top: 1.25em; }
-.prose p, .prose ul, .prose ol { margin-block: 0; }
+.prose :where(p, ul, ol) { margin-block: 0; } /* sem especificidade: o espaço entre blocos (lista → parágrafo) vem da regra acima */
 .prose > p + p { margin-top: 1em; }
 .prose h2, .prose h3, .prose h4 { font-family: var(--font-ui); letter-spacing: var(--title-tracking); line-height: 1.25; margin-top: 2em; margin-bottom: 0; }
 .prose h2 + *, .prose h3 + *, .prose h4 + * { margin-top: 0.6em; }
