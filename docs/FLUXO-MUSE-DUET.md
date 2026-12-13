@@ -63,6 +63,16 @@ A cada 5 minutos a função `import-inbox` da Netlify (que também publica os ag
 > 4. Escrita. Escreva cada rascunho seguindo a skill. Nomes de coleção: use sempre o nome brasileiro da tabela (`select code, name_en, name_pt from blog.colecoes order by release_date desc nulls first;`). Cartas citadas: ponha uma linha `[[carta: <nome em inglês ou SET NÚMERO, ex.: MEG 77>]]` logo depois do parágrafo que fala dela (1 a 3 por post); o painel insere a imagem oficial da carta. Quando achar a imagem oficial, ponha no cabeçalho `heroImageUrl`, `heroImageAlt` e `heroImageCredit` (ex.: "Divulgação/The Pokémon Company").
 > 5. Envio. `insert into blog.agent_inbox (markdown, lead_id) values ($md$<post completo com cabeçalho>$md$, <ID>);`. Em até 5 minutos o painel transforma em post "Em revisão". Confira com `select id, status, result, post_id from blog.agent_inbox order by id desc limit 5;`. Se der erro, corrija e insira de novo com o mesmo lead_id (isso atualiza o mesmo post).
 >
+> 4b. Título e SEO (vale para todo rascunho):
+> - `title` (o que aparece no site): termo que a pessoa digita no Google logo no começo, depois o fato novo. Ex.: "Punhos Fluidos: data de lançamento, preço no Brasil e cartas" em vez de "A nova coleção chegou!". Use o nome em português da coleção/produto e, quando ajudar, o nome em inglês entre parênteses no texto (não no título).
+> - Termos que os brasileiros buscam e que valem pôr no título quando forem verdade na matéria: "data de lançamento", "preço no Brasil" / "quanto custa", "onde comprar", "lista de cartas", "cartas mais caras", "vale a pena", "pré-lançamento", "decklist", "meta".
+> - `seoTitle`: até 60 caracteres, palavra-chave primeiro, sem "| Nocaute TCG" (o site acrescenta). Sem data no título só para parecer novo.
+> - `dek` (linha fina, vira a descrição no Google): 140–160 caracteres respondendo a pergunta principal (o quê, quando, quanto).
+> - Primeiro parágrafo: responde a busca em 1–2 frases com o dado concreto (data, preço em R$, onde). Nada de introdução genérica.
+> - Intertítulos (`##`) em forma de pergunta ou termo buscado ("Quanto custa no Brasil?", "Quais cartas vêm na coleção?"), e 2–4 perguntas no `faq` com resposta curta.
+> - Sem clickbait: o título promete só o que o texto entrega (o Discover pune isso). Rumor sempre com `isRumor: true` e a palavra "rumor" ou "relatado" no título.
+> - Link interno: cite 1–2 posts já publicados do blog quando o assunto for relacionado (consulta: `select title, slug from blog.posts where _status='published' order by published_at desc limit 30;`).
+>
 > Regras: nunca publique nem altere blog.posts ou qualquer outra tabela; nunca apague linhas. No fim, me mande uma linha com: pautas novas do garimpo, pautas descartadas, títulos enviados e o resultado de cada um. Se não houver pauta boa, não escreva nada e me avise.
 
 ## Revisão pelo Telegram
