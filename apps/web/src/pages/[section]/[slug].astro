@@ -57,6 +57,7 @@ const ld = graph(article(site, post, words), organization(site), breadcrumbs(sit
   type="article"
   jsonLd={ld}
   noindex={Boolean(post.meta?.noindex)}
+  authors={(post.authors ?? []).map((a) => ({ name: a.name, url: absolute(site, authorPath(a)) }))}
   published={post.publishedAt}
   modified={updated ?? post.publishedAt}
   section={post.category.name}

@@ -3,6 +3,7 @@ import { defineConfig } from 'astro/config'
 import type { AstroIntegration } from 'astro'
 import { promises as fs } from 'fs'
 import { fileURLToPath } from 'url'
+import { TAG_MIN_POSTS } from './src/lib/seo'
 import { getAffiliateLinks, getPosts, getRedirects, getSettings, postPath } from './src/lib/cms'
 
 const settings = await getSettings().catch(() => null)
@@ -10,8 +11,20 @@ const SITE = process.env.SITE_URL ?? settings?.siteUrl ?? 'http://localhost:4321
 
 // Datas de modificação reais no sitemap
 const lastmod = new Map<string, string>()
+const tagCount = new Map<string, number>()
 for (const p of await getPosts().catch(() => [])) {
   lastmod.set(new URL(postPath(p), SITE).toString(), p.contentUpdatedAt ?? p.publishedAt)
+  for (const t of p.tags ?? []) tagCount.set(t.slug, (tagCount.get(t.slug) ?? 0) + 1)
+}
+// Tags finas (menos de TAG_MIN_POSTS posts) ficam fora do sitemap e com noindex
+
+const inSitemap = (page: string) => {
+  const path = new URL(page).pathname
+  if (/^\/(busca|404|ir)\//.test(path)) return false
+  if (/\/pagina\/\d+\/$/.test(path)) return false
+  const tag = path.match(/^\/tag\/([^/]+)\/$/)
+  if (tag) return (tagCount.get(decodeURIComponent(tag[1])) ?? 0) >= TAG_MIN_POSTS
+  return true
 }
 
 /** Gera _redirects (links de afiliado /ir/* e redirecionamentos do painel) e _headers para a Netlify. */
@@ -24,6 +37,7 @@ const netlifyFiles = (): AstroIntegration => ({
       const posts = await getPosts()
       const lines = [
         '# Gerado no build — não edite à mão',
+        '/sitemap.xml  /sitemap-index.xml  301',
         ...links.map((l) => `/ir/${l.slug}  ${l.url}  302`),
         ...redirects
           .map((r) => {
@@ -68,7 +82,7 @@ export default defineConfig({
   prefetch: { prefetchAll: false, defaultStrategy: 'hover' },
   integrations: [
     sitemap({
-      filter: (page) => !/\/(busca|404|ir)\//.test(page),
+      filter: inSitemap,
       serialize: (item) => {
         const lm = lastmod.get(item.url)
         return lm ? { ...item, lastmod: lm } : item

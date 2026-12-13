@@ -4,6 +4,7 @@ import PostCard from '../../components/PostCard.astro'
 import Breadcrumbs from '../../components/Breadcrumbs.astro'
 import { getPosts, tagPath } from '../../lib/cms'
 import type { Tag } from '../../lib/types'
+import { TAG_MIN_POSTS } from '../../lib/seo'
 
 export async function getStaticPaths() {
   const posts = await getPosts()
@@ -17,7 +18,7 @@ export async function getStaticPaths() {
 const { tag, list } = Astro.props
 const desc = tag.description || `Notícias, preços e análises sobre ${tag.name} no Pokémon TCG.`
 ---
-<Base title={tag.name} description={desc} path={tagPath(tag)} noindex={list.length < 2}>
+<Base title={tag.name} description={desc} path={tagPath(tag)} noindex={list.length < TAG_MIN_POSTS}>
   <header class="page-header wrap">
     <Breadcrumbs items={[{ name: 'Início', path: '/' }, { name: 'Tags', path: tagPath(tag) }]} />
     <h1>{tag.name}</h1>

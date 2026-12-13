@@ -1,3 +1,5 @@
+/** Tag com menos posts que isso é página fina: noindex e fora do sitemap. */
+export const TAG_MIN_POSTS = 3
 import { authorPath, categoryPath, mediaUrl, postPath } from './cms'
 import type { Author, Category, Post, SiteSettings } from './types'
 
