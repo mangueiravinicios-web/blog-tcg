@@ -101,6 +101,12 @@ A busca roda de novo quando o post é aprovado sem imagem. Se nada servir, o pos
 
 **Pelo menos 2 fotos por post.** A cada 30 minutos o painel olha os posts em revisão, aprovados ou agendados. Se algum tiver menos de 2 fotos (capa + fotos no texto), ele procura fotos diferentes nas páginas citadas (imagem de compartilhamento e fotos grandes do corpo da página, oficiais primeiro). A mesma foto vinda de outro site não conta como nova. A primeira vira capa, se faltar capa, e as outras entram no texto depois do 2º parágrafo, com crédito da fonte. Por isso vale citar mais de uma página com foto do produto.
 
+**Meta de 3 fotos por post.** Fotos de produto das páginas citadas (até 2) e, para completar, imagens de cartas: tags do tipo Pokémon/Deck e nomes "… ex" do título. As cartas vêm da Limitless (scan oficial em alta, a impressão em português quando existe) e, na falta, da Pokémon TCG API. Isso vale também para posts já publicados nos últimos 7 dias.
+
+**Carta no meio do texto.** Uma linha sozinha `[[carta: Mega Lucario ex]]` ou `[[carta: MEG 77]]` (código da coleção + número) vira a imagem da carta naquele ponto. Use o nome em inglês da carta; com a referência exata, sai a impressão certa. Carta não encontrada vira aviso nas notas do revisor.
+
+**Nomes de coleção.** A tabela `blog.colecoes` tem o nome oficial em inglês e em português de cada coleção (atualizada todo dia pela Limitless; correções à mão ficam com `source = 'manual'`). Consulte com `select code, name_en, name_pt from blog.colecoes order by release_date desc nulls first;`. Mesmo que o texto venha com o nome em inglês, a importação troca pelo nome brasileiro: no título e na linha fina só o nome em português; no texto, a 1ª menção fica "Reinado Delta (Delta Reign)".
+
 **Posts de meta e torneio** (formatos `meta` e `torneio`) não têm foto de produto: as fotos são as cartas principais. O painel pega as tags do tipo Deck ou Pokémon, na ordem do post (a primeira é a principal), busca a carta na Pokémon TCG API (pokemontcg.io) e monta a capa com até 3 cartas lado a lado; a carta principal entra sozinha no texto. Por isso, em post de meta, marque como tag (tipo Deck) cada deck citado, com o nome em inglês da carta (ex.: `Dragapult ex`, `N's Zoroark ex`). Opcional: `POKEMONTCG_API_KEY` na Netlify aumenta o limite de buscas.
 
 Dica para os agentes: sempre que existir, ponha a página oficial do produto em `sources` ou em `imagePage`.

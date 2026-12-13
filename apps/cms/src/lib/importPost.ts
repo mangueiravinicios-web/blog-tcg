@@ -1,5 +1,7 @@
 import { autoHeroImage } from './officialImage'
 import type { Payload, PayloadRequest } from 'payload'
+import { findCard } from './cardImages'
+import { loadColecoes, localizeSetNames } from './colecoes'
 import { convertMarkdownToLexical, editorConfigFactory } from '@payloadcms/richtext-lexical'
 import { createHash } from 'crypto'
 import { richTextEditor } from '../lexical'
@@ -340,10 +342,55 @@ export const importPost = async (
     tagIds.push(await findOrCreate(payload, req, 'tags', name.trim(), typeof t === 'string' ? {} : { kind: t.kind ?? 'outro' }))
   }
 
+  // Nomes de coleção em português (tabela blog.colecoes) no título, linha fina e texto
+  const colecoes = await loadColecoes(payload)
+  const setNotes: string[] = []
+  for (const key of ['title', 'dek', 'markdown'] as const) {
+    if (typeof input[key] !== 'string' || !input[key]) continue
+    // título e linha fina: só o nome PT; no texto, a 1ª menção leva o inglês entre parênteses
+    const r = localizeSetNames(input[key] as string, colecoes, key === 'markdown')
+    ;(input as any)[key] = r.markdown
+    setNotes.push(...r.changed)
+  }
+
   let content: any = input.content
+  const cardTokens: Record<string, string> = {}
   if (!content && input.markdown) {
+    // Cartas no texto: linha "[[carta: Mega Lucario ex]]" ou "[[carta: MEG 77]]" vira a imagem da carta
+    let n = 0
+    const md = input.markdown.replace(/^\s*\[\[\s*carta\s*:\s*([^\]]+?)\s*\]\]\s*$/gim, (_m, name: string) => {
+      const t = `CARTATOKEN${++n}X`
+      cardTokens[t] = name
+      return t
+    })
     const editorConfig = await editorConfigFactory.fromEditor({ config: payload.config, editor: richTextEditor })
-    content = convertMarkdownToLexical({ editorConfig, markdown: tablesToLists(input.markdown) })
+    content = convertMarkdownToLexical({ editorConfig, markdown: tablesToLists(md) })
+  }
+  const cardMisses: string[] = []
+  if (content && Object.keys(cardTokens).length) {
+    const children: any[] = []
+    for (const node of content.root?.children ?? []) {
+      const text = node?.type === 'paragraph' ? (node.children ?? []).map((c: any) => c.text ?? '').join('').trim() : ''
+      const name = cardTokens[text]
+      if (!name) {
+        children.push(node)
+        continue
+      }
+      const card = await findCard(name).catch(() => null)
+      if (!card) {
+        cardMisses.push(name)
+        continue
+      }
+      const media = await payload.create({
+        collection: 'media',
+        data: { alt: `Carta ${name}`, credit: 'Divulgação/The Pokémon Company', creditUrl: card.pageUrl },
+        file: { data: card.data, mimetype: 'image/png', name: `carta-${name.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36)}.png`, size: card.data.length },
+        overrideAccess: true,
+        req,
+      })
+      children.push({ type: 'upload', version: 3, format: '', id: Math.random().toString(16).slice(2, 14) + Date.now().toString(16), fields: null, relationTo: 'media', value: media.id })
+    }
+    content = { ...content, root: { ...content.root, children } }
   }
 
   const blocks: Record<string, any> = {}
@@ -385,7 +432,13 @@ export const importPost = async (
   }
   // Sem capa: avisa o revisor nas notas (e quem importou, no retorno)
   const agentNotes =
-    [input.agentNotes, imageWarning && `⚠ ${imageWarning}`, ...numberWarnings(input).map((w) => `⚠ ${w}`)].filter(Boolean).join('\n\n') || undefined
+    [
+      input.agentNotes,
+      imageWarning && `⚠ ${imageWarning}`,
+      ...numberWarnings(input).map((w) => `⚠ ${w}`),
+      setNotes.length && `Nomes de coleção trocados para o português: ${[...new Set(setNotes)].join('; ')}.`,
+      cardMisses.length && `⚠ Carta não encontrada para imagem: ${cardMisses.join(', ')} (use o nome em inglês ou "SET NÚMERO", ex.: MEG 77).`,
+    ].filter(Boolean).join('\n\n') || undefined
 
   const data = {
     title: input.title.trim(),

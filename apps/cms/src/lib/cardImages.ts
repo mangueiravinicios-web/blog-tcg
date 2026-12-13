@@ -2,12 +2,14 @@ import sharp from 'sharp'
 
 /**
  * Fotos de cartas para posts de meta e torneio, que não têm foto de produto.
- * As imagens vêm da Pokémon TCG API (pokemontcg.io), que serve as imagens oficiais das cartas.
+ * As imagens vêm da Limitless (scans oficiais em alta, inclusive em português) e, na falta, da Pokémon TCG API.
  */
 
 const API = 'https://api.pokemontcg.io/v2/cards'
 /** Formatos de post que usam as cartas principais como fotos. */
 export const CARD_FORMATS = ['meta', 'torneio']
+/** Meta de fotos por post (capa + fotos no texto); cartas completam o que faltar. */
+export const TARGET_IMAGES = 3
 /** Tipos de tag que nomeiam uma carta (o deck leva o nome da carta principal). */
 export const CARD_TAG_KINDS = ['deck', 'pokemon']
 
@@ -25,11 +27,59 @@ const get = async (url: string, timeoutMs = 12000) => {
   }
 }
 
-/** Arte mais recente da carta, preferindo a versão comum (não as de arte especial). */
-export const findCard = async (name: string): Promise<CardImage | null> => {
-  const q = encodeURIComponent(`name:"${name.replace(/"/g, '')}" supertype:Pokémon`)
-  const res = await get(`${API}?q=${q}&orderBy=-set.releaseDate&pageSize=20&select=id,name,rarity,images`)
-  if (!res.ok) return null
+const LIMITLESS = 'https://limitlesstcg.com'
+const CDN = 'https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpci'
+
+/** Baixa a imagem da carta, de preferência a impressão brasileira (PT), senão a em inglês. */
+const limitlessImage = async (set: string, num: number) => {
+  const n = String(num).padStart(3, '0')
+  for (const lang of ['PT', 'EN']) {
+    const url = `${CDN}/${set}/${set}_${n}_R_${lang}_LG.png`
+    const res = await get(url).catch(() => null)
+    if (res?.ok && (res.headers.get('content-type') ?? '').startsWith('image/')) {
+      const data = Buffer.from(await res.arrayBuffer())
+      if (data.length > 20_000) return { data, lang }
+    }
+  }
+  return null
+}
+
+/**
+ * Carta pelo nome (ex.: "Mega Lucario ex") ou pela referência "SET NÚMERO" (ex.: "MEG 77").
+ * Fonte principal: Limitless (imagens oficiais em alta, inclusive as impressões em português);
+ * reserva: Pokémon TCG API. `pick` escolhe qual das impressões encontradas (0 = mais recente).
+ */
+export const findCard = async (name: string, pick = 0): Promise<CardImage | null> => {
+  const ref = name.trim().match(/^([A-Z0-9]{2,4})[\s#-]+(\d{1,3})$/i)
+  let refs: { set: string; num: number }[] = []
+  if (ref) refs = [{ set: ref[1].toUpperCase(), num: Number(ref[2]) }]
+  else {
+    const res = await get(`${LIMITLESS}/cards?q=${encodeURIComponent(name.replace(/"/g, ''))}`).catch(() => null)
+    if (res?.ok) {
+      const html = await res.text()
+      const seen = new Set<string>()
+      for (const m of html.matchAll(/\/cards\/([A-Z0-9]{2,4})\/(\d{1,3})["'?]/g)) {
+        const k = `${m[1]}/${m[2]}`
+        if (seen.has(k)) continue
+        seen.add(k)
+        refs.push({ set: m[1], num: Number(m[2]) })
+      }
+      // promos e energias por último
+      refs.sort((a, b) => Number(/P$|E$/.test(a.set)) - Number(/P$|E$/.test(b.set)))
+    }
+  }
+  for (const r of refs.slice(pick, pick + 4)) {
+    const img = await limitlessImage(r.set, r.num)
+    if (img) return { name: ref ? name : name, data: img.data, pageUrl: `${LIMITLESS}/cards/${img.lang === 'PT' ? 'pt/' : ''}${r.set}/${r.num}` }
+  }
+  return ref ? null : findCardPtcgio(name)
+}
+
+/** Reserva: arte mais recente pela Pokémon TCG API, preferindo a versão comum. */
+const findCardPtcgio = async (name: string): Promise<CardImage | null> => {
+  const q = encodeURIComponent(`name:"${name.replace(/"/g, '')}"`)
+  const res = await get(`${API}?q=${q}&orderBy=-set.releaseDate&pageSize=20&select=id,name,rarity,images`).catch(() => null)
+  if (!res?.ok) return null
   const { data } = (await res.json()) as { data?: any[] }
   if (!data?.length) return null
   const special = /special|hyper|illustration|secret|shiny/i

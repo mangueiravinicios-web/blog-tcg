@@ -4,7 +4,10 @@ import { CARD_FORMATS, CARD_TAG_KINDS, cardsBanner, findCard, type CardImage } f
 import { findImages, imageHash, pagesFromPost, rankPages, saveFoundImage } from './officialImage'
 
 /** Quantas fotos todo post deve ter (capa + fotos no texto). */
-export const MIN_IMAGES = 2
+/** Meta de fotos por post (capa + fotos no texto). Fotos de produto primeiro; cartas completam. */
+export const MIN_IMAGES = 3
+/** Quantas fotos tiradas das páginas citadas, no máximo (o resto fica para as cartas). */
+const MAX_PAGE_PHOTOS = 2
 
 const id = (v: any) => (v && typeof v === 'object' ? v.id : v)
 
@@ -76,11 +79,12 @@ const cardNames = async (payload: Payload, post: any) => {
     .map((t: any) => String(t.name))
 }
 
-const saveBuffer = async (payload: Payload, data: Buffer, alt: string, credit: string, creditUrl: string, name: string) => {
+const saveBuffer = async (payload: Payload, data: Buffer, alt: string, credit: string, creditUrl: string, name: string, mimetype = 'image/jpeg') => {
+  const slug = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
   const doc = await payload.create({
     collection: 'media',
     data: { alt, credit, creditUrl },
-    file: { data, mimetype: 'image/jpeg', name: `${name}-${Date.now().toString(36)}.jpg`, size: data.length },
+    file: { data, mimetype, name: `${slug}-${Date.now().toString(36)}.${mimetype === 'image/webp' ? 'webp' : 'jpg'}`, size: data.length },
     overrideAccess: true,
   })
   return doc.id
@@ -137,20 +141,26 @@ export const photoPatch = async (payload: Payload, post: any): Promise<Record<st
   const hero = id(post.heroImage)
   const existing = [...(hero ? [hero] : []), ...bodyImageIds(post.content)]
   if (existing.length >= MIN_IMAGES) return null
-  let ids: (string | number)[] = []
-  if (CARD_FORMATS.includes(post.format) && existing.length === 0) {
-    ids = await cardPhotos(payload, post, MIN_IMAGES, false).catch((err) => {
-      payload.logger.warn({ err, msg: `[imagem] cartas falharam: ${post.title}` })
-      return []
-    })
+  const ids: (string | number)[] = []
+  const need = () => MIN_IMAGES - existing.length - ids.length
+  const warn = (msg: string) => (err: unknown) => {
+    payload.logger.warn({ err, msg: `[imagem] ${msg}: ${post.title}` })
+    return [] as (string | number)[]
   }
-  if (!ids.length) {
+  // 1) Meta/torneio sem foto: capa com as cartas principais + a principal no texto
+  if (CARD_FORMATS.includes(post.format) && existing.length === 0) ids.push(...(await cardPhotos(payload, post, 2, false).catch(warn('cartas falharam'))))
+  // 2) Fotos do produto nas páginas citadas (oficiais primeiro), sem repetir a mesma foto
+  if (need() > 0 && !CARD_FORMATS.includes(post.format)) {
     const pages = pagesFromPost(post)
-    if (!rankPages(pages).length) return null
-    const skipHashes = await hashesOf(payload, existing)
-    const found = await findImages(pages, { max: MIN_IMAGES - existing.length, skipHashes, log: (m) => payload.logger.info(m) })
-    for (const f of found) ids.push(await saveFoundImage(payload, undefined, f, post.title))
+    const slots = Math.min(need(), Math.max(0, MAX_PAGE_PHOTOS - existing.length))
+    if (slots > 0 && rankPages(pages).length) {
+      const skipHashes = await hashesOf(payload, existing)
+      const found = await findImages(pages, { max: slots, skipHashes, log: (m) => payload.logger.info(m) }).catch(() => [])
+      for (const f of found) ids.push(await saveFoundImage(payload, undefined, f, post.title))
+    }
   }
+  // 3) Cartas citadas no post (tags de Pokémon/deck e nomes "… ex" do título) completam o que faltar
+  if (need() > 0) ids.push(...(await singleCards(payload, post, need()).catch(warn('cartas avulsas falharam'))))
   if (!ids.length) return null
   const patch: Record<string, unknown> = {}
   const forBody = [...ids]
@@ -160,7 +170,26 @@ export const photoPatch = async (payload: Payload, post: any): Promise<Record<st
   return patch
 }
 
-/** photoPatch com prazo: na aprovação não dá para esperar a busca inteira. */
+/** Nomes "… ex" no título (ex.: "Mega Lucario Z ex"). */
+const titleCards = (title: string) =>
+  [...(title ?? '').matchAll(/\b((?:Mega )?[A-Z][a-zà-ú'’]+(?: [A-Z])?(?: [A-Z][a-zà-ú]+)? ex)\b/g)].map((m) => m[1])
+
+/** Uma imagem por carta citada (sem repetir carta já usada nas notas de mídia do post). */
+const singleCards = async (payload: Payload, post: any, n: number) => {
+  const names = [...new Set([...(await cardNames(payload, post)), ...titleCards(post.title)])]
+  const out: (string | number)[] = []
+  const used = JSON.stringify(post.content ?? {})
+  for (const name of names) {
+    if (out.length >= n) break
+    const card = await findCard(name).catch(() => null)
+    if (!card || used.includes(card.pageUrl)) continue
+    out.push(
+      await saveBuffer(payload, await sharp(card.data).webp({ quality: 90 }).toBuffer(), `Carta ${name}`, 'Divulgação/The Pokémon Company', card.pageUrl, `carta-${name}`, 'image/webp'),
+    )
+  }
+  return out
+}
+
 export const photoPatchWithin = async (payload: Payload, post: any, ms: number) =>
   Promise.race([
     photoPatch(payload, post).catch(() => null),
@@ -183,7 +212,7 @@ export const retryMissingCovers = async (payload: Payload, limit = 5) => {
     overrideAccess: true,
     sort: '-updatedAt',
     where: {
-      and: [{ editorialStatus: { in: ['revisao', 'aprovado', 'agendado'] } }, { updatedAt: { greater_than: since } }],
+      and: [{ editorialStatus: { in: ['revisao', 'aprovado', 'agendado', 'publicado'] } }, { updatedAt: { greater_than: since } }],
     },
   })
   const fixed: string[] = []
@@ -201,7 +230,17 @@ export const retryMissingCovers = async (payload: Payload, limit = 5) => {
     try {
       const patch = await photoPatch(payload, post)
       if (!patch) continue
-      await payload.update({ collection: 'posts', id: post.id, draft: true, depth: 0, overrideAccess: true, context: { skipTelegram: true }, data: patch as any })
+      // Publicado: a foto nova entra direto no ar (e o site é reconstruído pelo gancho de publicação)
+      const live = post._status === 'published'
+      await payload.update({
+        collection: 'posts',
+        id: post.id,
+        draft: !live,
+        depth: 0,
+        overrideAccess: true,
+        context: { skipTelegram: true, internalPublish: live, skipPhotos: true },
+        data: (live ? { ...patch, _status: 'published' } : patch) as any,
+      })
       fixed.push(post.title)
     } catch (err) {
       payload.logger.warn({ err, msg: `[imagem] nova tentativa falhou: ${post.title}` })
