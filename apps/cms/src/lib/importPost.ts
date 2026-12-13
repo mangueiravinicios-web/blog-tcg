@@ -1,4 +1,5 @@
 import { autoHeroImage } from './officialImage'
+import { tokenizeCards } from './cardTokens'
 import type { Payload, PayloadRequest } from 'payload'
 import { findCard } from './cardImages'
 import { loadColecoes, localizeSetNames } from './colecoes'
@@ -357,12 +358,8 @@ export const importPost = async (
   const cardTokens: Record<string, string> = {}
   if (!content && input.markdown) {
     // Cartas no texto: linha "[[carta: Mega Lucario ex]]" ou "[[carta: MEG 77]]" vira a imagem da carta
-    let n = 0
-    const md = input.markdown.replace(/^\s*\[\[\s*carta\s*:\s*([^\]]+?)\s*\]\]\s*$/gim, (_m, name: string) => {
-      const t = `CARTATOKEN${++n}X`
-      cardTokens[t] = name
-      return t
-    })
+    const { md, tokens } = tokenizeCards(input.markdown)
+    Object.assign(cardTokens, tokens)
     const editorConfig = await editorConfigFactory.fromEditor({ config: payload.config, editor: richTextEditor })
     content = convertMarkdownToLexical({ editorConfig, markdown: tablesToLists(md) })
   }

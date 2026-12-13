@@ -15,7 +15,8 @@
     "seed": "cross-env NODE_OPTIONS=--no-deprecation payload run src/scripts/seed.ts",
     "import": "cross-env NODE_OPTIONS=--no-deprecation payload run src/scripts/import-files.ts",
     "typecheck": "tsc --noEmit",
-    "buffer:canais": "tsx src/scripts/buffer-canais.ts"
+    "buffer:canais": "tsx src/scripts/buffer-canais.ts",
+    "test": "node --experimental-strip-types --test src/lib/*.test.ts"
   },
   "dependencies": {
     "@payloadcms/db-postgres": "3.96.0",
