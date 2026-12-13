@@ -1,4 +1,5 @@
 ---
+import GoogleFavorite from './GoogleFavorite.astro'
 import { categoryPath } from '../lib/cms'
 import type { Category, Page, SiteSettings } from '../lib/types'
 interface Props { site: SiteSettings; categories: Category[]; pages: Page[] }
@@ -11,6 +12,7 @@ const NET: Record<string, string> = { instagram: 'Instagram', x: 'X', youtube: '
     <div class="footer-brand">
       <p class="brand-name">{site.siteName}</p>
       {site.tagline && <p class="muted">{site.tagline}</p>}
+      <GoogleFavorite site={site} compact />
     </div>
     <nav aria-label="Editorias (rodapé)">
       <p class="footer-title">Editorias</p>

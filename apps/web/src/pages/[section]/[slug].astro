@@ -1,4 +1,5 @@
 ---
+import GoogleFavorite from '../../components/GoogleFavorite.astro'
 import Base from '../../layouts/Base.astro'
 import Breadcrumbs from '../../components/Breadcrumbs.astro'
 import PostCard from '../../components/PostCard.astro'
@@ -124,6 +125,7 @@ const ld = graph(article(site, post, words), organization(site), breadcrumbs(sit
     </footer>
   </article>
 
+  <div class="wrap gfav-wrap" data-pagefind-ignore><GoogleFavorite site={site} /></div>
   {related.length > 0 && (
     <aside class="related wrap" aria-labelledby="relacionados" data-pagefind-ignore>
       <h2 id="relacionados" class="section-title">Leia também</h2>

@@ -302,3 +302,10 @@ main { padding-block: 2rem 4rem; min-height: 60vh; }
 /* Superfícies do navegador */
 ::selection { background: color-mix(in oklch, var(--accent) 22%, transparent); }
 html { scrollbar-color: color-mix(in oklch, var(--fg) 30%, transparent) transparent; caret-color: var(--accent); }
+
+/* Botão "favoritos no Google" */
+.gfav { display: inline-flex; align-items: center; gap: 0.6rem; padding: 0.7rem 1rem; border: 1px solid var(--border, color-mix(in oklch, var(--fg) 15%, transparent)); border-radius: 999px; text-decoration: none; color: var(--fg); font-size: var(--text-sm, 0.95rem); background: var(--surface, transparent); transition: border-color 0.2s, background 0.2s; }
+.gfav:hover { border-color: var(--accent); background: color-mix(in oklch, var(--accent) 6%, transparent); }
+.gfav svg { flex: none; }
+.gfav-compact { margin-top: 0.75rem; padding: 0.45rem 0.8rem; font-size: var(--text-xs, 0.85rem); }
+.gfav-wrap { margin-block: 2.5rem 1rem; }
