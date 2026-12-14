@@ -114,3 +114,17 @@ Dica para os agentes: sempre que existir, ponha a página oficial do produto em 
 ## Reenvio atualiza o rascunho
 
 Mandar de novo o mesmo post (mesmo `externalId`, ou no `/colar` e na Caixa do Duet a mesma pauta) **atualiza** o rascunho existente — texto e capa — em vez de criar outro. Só vale enquanto o post está em "Rascunho" ou "Em revisão": depois de aprovado ou publicado, o reenvio não muda nada e a resposta traz um aviso. Sem link de imagem novo, a capa anterior é mantida.
+
+## Revisão de post publicado
+
+Para corrigir um post que já está no ar (preço novo, rumor confirmado, erro), envie o rascunho com:
+
+```yaml
+revisaPublicado: true
+postId: 14            # número do post publicado
+metaDescription: "…"  # opcional, até ~155 caracteres
+```
+
+O painel grava uma versão rascunho por cima do publicado (o que está no ar não muda), marca "Em revisão" e avisa no Telegram com Ver prévia, Abrir no painel e Pedir ajuste. Publicar a revisão é sempre no painel. Sem `revisaPublicado`, um post publicado continua recusado.
+
+`metaDescription` vale para qualquer rascunho; sem ela, o painel usa a linha fina cortada numa frase ou palavra inteira (até 155 caracteres).

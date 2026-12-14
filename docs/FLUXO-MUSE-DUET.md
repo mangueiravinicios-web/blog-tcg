@@ -78,7 +78,8 @@ A cada 5 minutos a função `import-inbox` da Netlify (que também publica os ag
 > - Post de produto: sempre a caixa "Onde comprar" (`priceTable` com loja, preço em R$ e `surveyDate`). Produto ainda sem preço/data no Brasil: escreva uma estimativa ancorada no texto ("produtos equivalentes custaram R$ X–Y aqui", citando quais) em vez de só "ainda não há preço no Brasil".
 > - Links internos: 2 a 4 por post, no corpo do texto, ligando posts relacionados já publicados (não só no fim).
 > - Rumor: `isRumor: true`, a palavra "rumor" ou "relatado" no título e uma linha fina que não afirme o rumor como fato ("segundo vazamento…", "listagens indicam…").
-> - Atualização de preço ou confirmação de rumor: reenvie o post (mesmo `lead`) com a mudança; o site mostra "Atualizado em" e o schema usa dateModified.
+> - Atualização de preço ou confirmação de rumor em post JÁ PUBLICADO: envie o rascunho com `revisaPublicado: true` e `postId: <número>`; o painel grava a revisão como rascunho e o dono publica no painel. O site mostra "Atualizado em" e o schema usa dateModified.
+> - `metaDescription` no cabeçalho (até ~155 caracteres, frase completa) quando a linha fina for longa.
 >
 > Regras: nunca publique nem altere blog.posts ou qualquer outra tabela; nunca apague linhas. No fim, me mande uma linha com: pautas novas do garimpo, pautas descartadas, títulos enviados e o resultado de cada um. Se não houver pauta boa, não escreva nada e me avise.
 
