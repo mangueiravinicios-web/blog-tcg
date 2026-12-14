@@ -55,8 +55,6 @@ A cada 5 minutos a função `import-inbox` da Netlify (que também publica os ag
 
 ## Mensagem para configurar o Claude Duet
 
-> Antes de escrever, siga o tom de `docs/GUIA-DE-VOZ.md` (voz de comunidade, sem primeira pessoa, opinião clara no fim, título informativo com gancho, nada de clickbait ou cara de IA).
-
 > Todos os dias às 8h, 11h30, 15h e 19h (Brasília), faça a rodada do blog de Pokémon TCG seguindo a skill "pauta-blog-tcg", sem abrir o painel no navegador e sem login: use o conector do Supabase (projeto broadcast-tools) e só as tabelas blog.leads e blog.agent_inbox (e blog.colecoes, só para consulta).
 >
 > 1. Garimpo (sites que bloqueiam a coleta automática). Abra como leitor comum: https://mypcards.com/blog/pokemon, https://www.pokemon.com/us/news, https://www.omelete.com.br/games, https://bulbagarden.net/home/categories/trading-card-game.4/, https://limitlesstcg.com (só notícias de cartas físicas), https://www.serebii.net (seção do TCG e notícias do Japão), https://www.justinbasil.com (competitivo e formatos), https://bulbanews.bulbagarden.net (notícias), https://press.pokemon.com (comunicados oficiais), https://infinite.tcgplayer.com (preços e meta) e https://www.pokemon.com/br (notícias oficiais em português). Para cada matéria das últimas 48 h, confira se já está na fila com `select id from blog.leads where url = '<link>';`. Se não estiver, cadastre: `insert into blog.leads (title, url, source, channel, language, summary, priority, is_rumor) values ('<manchete>', '<link sem ?utm>', '<site>', 'manual', '<pt|en>', '<por que importa, em 1 frase>', '<3 anúncio oficial | 2 normal | 1 baixa>', <true se não for oficial>);`
@@ -82,6 +80,15 @@ A cada 5 minutos a função `import-inbox` da Netlify (que também publica os ag
 > - Rumor: `isRumor: true`, a palavra "rumor" ou "relatado" no título e uma linha fina que não afirme o rumor como fato ("segundo vazamento…", "listagens indicam…").
 > - Atualização de preço ou confirmação de rumor em post JÁ PUBLICADO: envie o rascunho com `revisaPublicado: true` e `postId: <número>`; o painel grava a revisão como rascunho e o dono publica no painel. O site mostra "Atualizado em" e o schema usa dateModified.
 > - `metaDescription` no cabeçalho (até ~155 caracteres, frase completa) quando a linha fina for longa.
+>
+> 4d. Tom de voz (todo post):
+> - Voz de comunidade: o blog fala como "a gente" e chama o leitor de "treinador" no máximo 1–2 vezes por post. Nunca primeira pessoa do singular ("eu abri", "na minha opinião").
+> - Termos como a comunidade fala (deck, meta, pull, booster, ETB, staple, top 8). Nomes de cartas e coleções sempre no português oficial (tabela blog.colecoes ou fonte oficial), nunca traduzidos por conta própria.
+> - Humor só em pitadas leves (uma tirada por post, se couber). No máximo 1–2 emojis no corpo, nunca em título, intertítulo ou linha fina.
+> - Fato primeiro, opinião clara no fim: veredito honesto para jogador e para colecionador, podendo dizer "não vale". Nada de hype vazio; aponte o lado fraco (preço, raridade, impacto real no meta).
+> - Título informativo com gancho: o fato + o que muda para o leitor (ex.: "Mega Greninja ex chega em março: o que muda no meta"). Nunca clickbait.
+> - Tamanho conforme a pauta: notícia 300–500 palavras, análise/competitivo 600–1.000, guia o necessário (1.000+). Corte parágrafo que não acrescenta informação.
+> - Proibido (cara de texto de IA): abrir com "No mundo de Pokémon TCG…", "Prepare-se, treinador!" ou pergunta retórica; fechar com frase de efeito ("Só o tempo dirá"); "não é só X, é Y"; listas de três adjetivos; "vale ressaltar", "é importante destacar", "em suma", "mergulhar", "jornada", "elevar"; travessão em toda frase; negrito decorativo; repetir a mesma ideia. Prefira frase curta, verbo concreto, número real, nome da carta, data e preço.
 >
 > Regras: nunca publique nem altere blog.posts ou qualquer outra tabela; nunca apague linhas. No fim, me mande uma linha com: pautas novas do garimpo, pautas descartadas, títulos enviados e o resultado de cada um. Se não houver pauta boa, não escreva nada e me avise.
 
