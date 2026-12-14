@@ -12,7 +12,19 @@ export type Media = {
 export type Category = { id: number; name: string; slug: string; description: string; order?: number; showInNav?: boolean }
 export type Tag = { id: number; name: string; slug: string; kind?: string; description?: string | null }
 export type Store = { id: number; name: string; website?: string | null; kind?: string }
-export type AffiliateLink = { id: number; name: string; slug: string; url: string; store?: Store | number | null }
+export type AffiliateLink = {
+  id: number
+  name: string
+  slug: string
+  url: string
+  store?: Store | number | null
+  label?: string | null
+  image?: string | null
+  price?: number | null
+  checkedAt?: string | null
+  kind?: 'produto' | 'booster' | 'blister' | 'colecao' | 'baralho' | 'acessorio' | null
+  recommend?: boolean | null
+}
 export type Author = {
   id: number
   name: string

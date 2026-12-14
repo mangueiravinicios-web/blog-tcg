@@ -1,6 +1,7 @@
 ---
 import GoogleFavorite from '../../components/GoogleFavorite.astro'
 import FollowUs from '../../components/FollowUs.astro'
+import Showcase from '../../components/Showcase.astro'
 import Base from '../../layouts/Base.astro'
 import Breadcrumbs from '../../components/Breadcrumbs.astro'
 import PostCard from '../../components/PostCard.astro'
@@ -132,6 +133,7 @@ const ld = graph(article(site, post, words), organization(site), breadcrumbs(sit
     </footer>
   </article>
 
+  {!hasSponsored && <Showcase links={[...lk.links.values()]} category={post.category.slug} disclosure={lk.affiliates.disclosure} />}
   <div class="wrap gfav-wrap" data-pagefind-ignore><GoogleFavorite site={site} /></div>
   <FollowUs site={site} />
   {related.length > 0 && (

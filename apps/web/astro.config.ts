@@ -73,7 +73,7 @@ const netlifyFiles = (): AstroIntegration => ({
         "default-src 'self'",
         "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://www.googletagmanager.com",
         "style-src 'self' 'unsafe-inline'",
-        "img-src 'self' data: blob: https://uhoxhyynskjvdsykvful.supabase.co https://painel.nocautetcg.com.br https://i.ytimg.com https://*.google-analytics.com https://*.googletagmanager.com",
+        "img-src 'self' data: blob: https://uhoxhyynskjvdsykvful.supabase.co https://painel.nocautetcg.com.br https://http2.mlstatic.com https://i.ytimg.com https://*.google-analytics.com https://*.googletagmanager.com",
         "font-src 'self'",
         "worker-src 'self' blob:",
         "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com",

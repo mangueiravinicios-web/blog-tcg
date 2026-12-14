@@ -36,5 +36,27 @@ export const AffiliateLinks: CollectionConfig = {
         { label: 'Sem programa (link comum)', value: 'nenhum' },
       ],
     },
+    { name: 'label', label: 'Nome para o leitor', type: 'text', admin: { description: 'Ex.: "Booster Reinado Delta". Aparece na caixa de compra e na vitrine.' } },
+    { name: 'image', label: 'Foto do produto (URL)', type: 'text', admin: { description: 'Foto do anúncio (http2.mlstatic.com…). Aparece pequena na caixa de compra.' } },
+    { type: 'row', fields: [
+      { name: 'price', label: 'Preço conferido (R$)', type: 'number', min: 0, admin: { width: '33%', step: 0.01 } },
+      { name: 'checkedAt', label: 'Conferido em', type: 'date', admin: { width: '33%' } },
+      {
+        name: 'kind',
+        label: 'Tipo',
+        type: 'select',
+        defaultValue: 'produto',
+        admin: { width: '34%' },
+        options: [
+          { label: 'Produto de matéria', value: 'produto' },
+          { label: 'Booster', value: 'booster' },
+          { label: 'Blister', value: 'blister' },
+          { label: 'Coleção / box', value: 'colecao' },
+          { label: 'Baralho pronto', value: 'baralho' },
+          { label: 'Acessório (sleeves, deck box)', value: 'acessorio' },
+        ],
+      },
+    ] },
+    { name: 'recommend', label: 'Mostrar na vitrine "Para jogar agora"', type: 'checkbox', defaultValue: false },
   ],
 }

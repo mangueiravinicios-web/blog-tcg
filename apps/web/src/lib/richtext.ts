@@ -51,21 +51,35 @@ const offerAnchor = (item: any, ctx: Ctx, label: string) => {
 function renderBlock(f: any, ctx: Ctx): string {
   switch (f.blockType) {
     case 'priceTable': {
+      // Caixa de compra: a oferta mais barata em destaque (com foto do anúncio, quando houver), as outras em lista
       const offers = [...(f.offers ?? [])].sort((a, b) => {
         const sa = a.availability === 'esgotado' ? 1 : 0
         const sb = b.availability === 'esgotado' ? 1 : 0
         return sa - sb || a.price - b.price
       })
-      const min = Math.min(...offers.filter((o) => o.availability !== 'esgotado').map((o) => o.price))
-      const rows = offers
-        .map((o) => {
-          const lowest = o.price === min ? ' class="is-lowest"' : ''
-          const store = storeName(o.store, ctx)
-          const link = offerAnchor(o, ctx, 'Ver oferta')
-          return `<tr${lowest}><th scope="row">${e(store)}</th><td class="num">${brl(o.price)}${o.note ? ` <span class="note">${e(o.note)}</span>` : ''}</td><td>${e(AVAIL[o.availability] ?? '')}</td><td class="link">${link}</td></tr>`
-        })
-        .join('')
-      return `<figure class="block price-table"><figcaption><strong>Onde comprar</strong>${f.product ? `<span class="product">${e(f.product)}</span>` : ''}<span class="survey">Pesquisa em <time datetime="${e(f.surveyDate)}">${formatDay(f.surveyDate)}</time></span></figcaption><div class="table-scroll"><table><thead><tr><th scope="col">Loja</th><th scope="col" class="num">Preço</th><th scope="col">Disponibilidade</th><th scope="col"><span class="sr-only">Link</span></th></tr></thead><tbody>${rows}</tbody></table></div>${f.footnote ? `<p class="footnote">${e(f.footnote)}</p>` : ''}</figure>`
+      if (!offers.length) return ''
+      const linkOf = (o: any) => {
+        const id = typeof o.affiliateLink === 'object' ? o.affiliateLink?.id : o.affiliateLink
+        return id ? ctx.lk.links.get(id) : undefined
+      }
+      const [best, ...rest] = offers
+      const bestLink = linkOf(best)
+      const bestStore = storeName(best.store, ctx)
+      const photo = bestLink?.image
+        ? `<img class="buy-photo" src="${e(cdn(bestLink.image, 240))}" alt="${e(bestLink.label || f.product || 'Foto do produto')}" width="120" height="120" loading="lazy" decoding="async">`
+        : ''
+      const bestBtn = offerAnchor(best, ctx, `Ver oferta no ${e(bestStore)} <span aria-hidden="true">→</span>`)
+      const featured = `<div class="buy-best${photo ? ' has-photo' : ''}">${photo}<div class="buy-best-body"><span class="buy-badge">${best.availability === 'esgotado' ? 'Esgotado' : 'Menor preço'}</span><p class="buy-store">${e(bestStore)}</p><p class="buy-price">${brl(best.price)}${best.note ? ` <span class="note">${e(best.note)}</span>` : ''}</p>${best.availability && best.availability !== 'em-estoque' ? `<p class="buy-avail">${e(AVAIL[best.availability] ?? '')}</p>` : ''}${bestBtn ? bestBtn.replace('<a ', '<a class="buy-btn" ') : ''}</div></div>`
+      const others = rest.length
+        ? `<ul class="buy-others">${rest
+            .map((o) => {
+              const store = storeName(o.store, ctx)
+              const link = offerAnchor(o, ctx, 'Ver oferta')
+              return `<li${o.availability === 'esgotado' ? ' class="is-out"' : ''}><span class="buy-o-store">${e(store)}</span><span class="buy-o-price">${brl(o.price)}</span>${o.note ? `<span class="note">${e(o.note)}</span>` : ''}<span class="buy-o-avail">${e(AVAIL[o.availability] ?? '')}</span>${link ? `<span class="buy-o-link">${link}</span>` : ''}</li>`
+            })
+            .join('')}</ul>`
+        : ''
+      return `<section class="block buy-box" aria-label="Onde comprar"><header class="buy-head"><strong>Onde comprar</strong>${f.product ? `<span class="product">${e(f.product)}</span>` : ''}<span class="survey">Preços conferidos em <time datetime="${e(f.surveyDate)}">${formatDay(f.surveyDate)}</time></span></header>${featured}${others}${f.footnote ? `<p class="footnote">${e(f.footnote)}</p>` : ''}</section>`
     }
     case 'cardValue': {
       const cards = f.cards ?? []
@@ -223,7 +237,8 @@ function renderNode(n: any, ctx: Ctx): string {
 
 export function figure(m: any, caption?: string | null, opts: { eager?: boolean; sizes?: string } = {}) {
   // Maior versão disponível → a CDN gera 400/800/1200 px em WebP
-  const big = [m.sizes?.wide, m.sizes?.og, m.sizes?.content].find((s: any) => s?.url && s?.width) ?? { url: m.url, width: m.width }
+  // Nunca a versão og (recortada 1200×630): carta e caixa em pé apareciam cortadas
+  const big = [m.sizes?.wide, m.sizes?.content, m.sizes?.card].find((s: any) => s?.url && s?.width) ?? { url: m.url, width: m.width }
   const full = mediaUrl(big.url) ?? ''
   const srcset = srcsetFor(full, big.width)
   const src = cdn(full, Math.min(800, big.width ?? 800))

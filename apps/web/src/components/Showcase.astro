@@ -1,0 +1,37 @@
+---
+import type { AffiliateLink } from '../lib/types'
+import { cdn } from '../lib/img'
+import { brl, formatDay } from '../lib/format'
+// Vitrine "Para jogar agora": até 3 produtos genéricos (links de afiliado marcados "recomendar" no painel),
+// só em posts sem caixa "Onde comprar" e em editorias onde produto faz sentido.
+interface Props { links: AffiliateLink[]; category: string; disclosure?: string | null }
+const { links, category, disclosure } = Astro.props
+const ORDER: Record<string, string[]> = {
+  lancamentos: ['booster', 'blister', 'colecao'],
+  'mercado-e-colecionismo': ['colecao', 'booster', 'acessorio'],
+  guias: ['baralho', 'acessorio', 'booster'],
+  competitivo: ['acessorio', 'baralho', 'booster'],
+}
+const kinds = ORDER[category] ?? []
+const pool = links.filter((l) => l.recommend && l.image && typeof l.price === 'number')
+const picks = kinds.map((k) => pool.find((l) => l.kind === k)).filter(Boolean) as AffiliateLink[]
+const checked = picks.map((p) => p.checkedAt).filter(Boolean).sort().pop()
+---
+{picks.length > 0 && (
+  <aside class="showcase wrap" aria-label="Para jogar agora" data-pagefind-ignore>
+    <p class="showcase-title">Para jogar agora <span class="showcase-sub">menores preços que achamos{checked && <> em {formatDay(checked)}</>}</span></p>
+    <ul>
+      {picks.map((l) => (
+        <li>
+          <a href={`/ir/${l.slug}`} target="_blank" rel="sponsored nofollow noopener">
+            <img src={cdn(l.image!, 240)} alt="" width="120" height="120" loading="lazy" decoding="async" />
+            <span class="showcase-name">{l.label || l.name}</span>
+            <span class="showcase-price">{brl(l.price!)}</span>
+            <span class="showcase-cta">Ver no Mercado Livre →</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+    {disclosure && <p class="showcase-note">{disclosure}</p>}
+  </aside>
+)}
