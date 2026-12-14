@@ -1,3 +1,4 @@
+// Divulgação nas redes via Buffer (ativa com BUFFER_API_KEY).
 import type { Payload } from 'payload'
 import { createPost, getOrganizationId, resolveChannels, uploadImageFromUrl, type BufferService } from './buffer'
 import { buildSocialTexts } from './socialText'
