@@ -36,7 +36,7 @@ export const migrations = [
     up: migration_20261212_120035_prefixo_s3.up,
     down: migration_20261212_120035_prefixo_s3.down,
     name: '20261212_120035_prefixo_s3'
-  },,
+  },
   {
     up: migration_20261214_120000_vitrine_afiliados.up,
     down: migration_20261214_120000_vitrine_afiliados.down,
