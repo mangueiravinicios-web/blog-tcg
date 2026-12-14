@@ -8,7 +8,7 @@ import { isEmptyRichText } from '../lib/lexicalBuild'
 import { POST_FORMATS, templateFor, type PostFormat } from '../lib/templates'
 import { buildSocialTexts } from '../lib/socialText'
 import { photoPatchWithin } from '../lib/retryCovers'
-import { notifyReview, telegramEnabled } from '../lib/telegram'
+import { sendWhatsAppText, notifyReview, telegramEnabled } from '../lib/telegram'
 
 export const EDITORIAL_STATUSES = [
   { label: '1 · Rascunho', value: 'rascunho' },
@@ -145,6 +145,11 @@ const fillSocialTexts: CollectionBeforeChangeHook = async ({ data, req }) => {
 
 /** Post que entra (ou volta) "Em revisão" pelo agente: avisa o dono no Telegram. */
 const notifyTelegram: CollectionAfterChangeHook = async ({ doc, previousDoc, operation, req, context }) => {
+  // Acabou de ir ao ar → texto pronto para o canal do WhatsApp
+  if (telegramEnabled() && doc._status === 'published' && previousDoc?._status !== 'published') {
+    await sendWhatsAppText(req.payload, doc)
+    return doc
+  }
   if (context?.skipTelegram || !telegramEnabled() || doc.editorialStatus !== 'revisao') return doc
   const entered = operation === 'create' || previousDoc?.editorialStatus !== 'revisao'
   const agentUpdate = hasRole(req, 'agent') && operation === 'update'

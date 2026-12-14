@@ -318,3 +318,23 @@ export const ensureWebhook = async (payload: Payload) => {
 }
 
 export const checkWebhookSecret = (header: string | null) => Boolean(header) && safeEq(header!, webhookSecret())
+
+/**
+ * Post acabou de ir ao ar: manda o texto pronto para colar no canal do WhatsApp
+ * (canais não têm API de publicação, então o envio é manual). Link com UTM para medir no Analytics.
+ */
+export const sendWhatsAppText = async (payload: Payload, post: any) => {
+  if (!telegramEnabled()) return
+  try {
+    const catId = typeof post.category === 'object' ? post.category?.id : post.category
+    const cat: any = catId ? await payload.findByID({ collection: 'categories', id: catId, depth: 0, overrideAccess: true }).catch(() => null) : null
+    const base = (process.env.WEB_PUBLIC_URL ?? '').replace(/\/$/, '')
+    const url = `${base}/${cat?.slug ?? ''}/${post.slug}/?utm_source=whatsapp&utm_medium=canal&utm_campaign=post`
+    const title = `${post.isRumor && !/^\s*\[?rumor/i.test(post.title) ? '[Rumor] ' : ''}${post.title}`
+    const text = [`*${title}*`, '', post.dek, '', `👉 ${url}`].join('\n')
+    await tg('sendMessage', { chat_id: OWNER(), text: `📣 No ar: #${post.id}. Texto pronto para o canal do WhatsApp (copie a próxima mensagem):`, disable_web_page_preview: true })
+    await tg('sendMessage', { chat_id: OWNER(), text, disable_web_page_preview: true })
+  } catch (err) {
+    payload.logger.warn({ err, msg: '[telegram] não consegui mandar o texto do WhatsApp' })
+  }
+}
