@@ -1,5 +1,6 @@
 import { autoHeroImage } from './officialImage'
 import { tokenizeCards } from './cardTokens'
+import { metaDescription } from './metaDescription'
 import type { Payload, PayloadRequest } from 'payload'
 import { findCard } from './cardImages'
 import { loadColecoes, localizeSetNames } from './colecoes'
@@ -380,7 +381,7 @@ export const importPost = async (
       }
       const media = await payload.create({
         collection: 'media',
-        data: { alt: `Carta ${name}`, credit: 'Divulgação/The Pokémon Company', creditUrl: card.pageUrl },
+        data: { alt: `Carta ${card.label ?? name}`, credit: 'Divulgação/The Pokémon Company', creditUrl: card.pageUrl },
         file: { data: card.data, mimetype: 'image/png', name: `carta-${name.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36)}.png`, size: card.data.length },
         overrideAccess: true,
         req,
@@ -453,7 +454,7 @@ export const importPost = async (
     scheduledFor: input.scheduledFor,
     heroImage: heroImage ?? null,
     ...(input.social ? { social: { enabled: true, mode: input.social.mode ?? 'agora', x: input.social.x, threads: input.social.threads, instagram: input.social.instagram } } : {}),
-    ...(input.seoTitle ? { meta: { title: input.seoTitle.slice(0, 70), description: input.dek.trim().slice(0, 160) } } : {}),
+    ...(input.seoTitle ? { meta: { title: input.seoTitle.slice(0, 70), description: metaDescription(input.dek) } } : {}),
     origin,
     editorialStatus: 'revisao',
     _status: 'draft',

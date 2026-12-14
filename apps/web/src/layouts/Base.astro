@@ -36,6 +36,8 @@ const ogImage = p.image ?? mediaUrl(site.defaultOgImage?.sizes?.og?.url ?? site.
 const ogAlt = p.image ? p.imageAlt : (p.imageAlt ?? `${site.siteName} — ${site.tagline ?? 'notícias de Pokémon TCG'}`)
 const accent = site.accentColor ?? undefined
 const accentDark = site.accentColorDark ?? undefined
+// twitter:site só quando houver perfil do X cadastrado no painel
+const xHandle = (site.socials ?? []).find((s) => /^(x|twitter)$/i.test(s.network) || /(?:x|twitter)\.com\//.test(s.url))?.url?.match(/(?:x|twitter)\.com\/@?([A-Za-z0-9_]+)/)?.[1]
 const rss = [{ type: 'application/rss+xml', href: '/rss.xml', title: `${site.siteName} — todas as notícias` }, ...(p.alternates ?? [])]
 ---
 <!doctype html>
@@ -73,6 +75,7 @@ const rss = [{ type: 'application/rss+xml', href: '/rss.xml', title: `${site.sit
     {p.section && <meta property="article:section" content={p.section} />}
     {(p.tags ?? []).map((t) => <meta property="article:tag" content={t} />)}
     <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
+    {xHandle && <meta name="twitter:site" content={`@${xHandle}`} />}
     <meta name="twitter:title" content={p.title} />
     <meta name="twitter:description" content={p.description} />
     {ogImage && <meta name="twitter:image" content={ogImage} />}

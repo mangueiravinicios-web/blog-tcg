@@ -11,10 +11,14 @@ export const organization = (site: SiteSettings) => ({
   name: site.siteName,
   url: absolute(site, '/'),
   description: site.description,
-  ...(site.logo?.url ? { logo: { '@type': 'ImageObject', url: mediaUrl(site.logo.url) } } : {}),
+  logo: site.logo?.url
+    ? { '@type': 'ImageObject', url: mediaUrl(site.logo.url), ...(site.logo.width ? { width: site.logo.width, height: site.logo.height } : {}) }
+    : { '@type': 'ImageObject', url: absolute(site, '/icon-512.png'), width: 512, height: 512 },
+  image: absolute(site, '/og-default.png'),
   ...(site.foundingYear ? { foundingDate: String(site.foundingYear) } : {}),
   ...(site.contactEmail ? { email: site.contactEmail } : {}),
-  sameAs: (site.socials ?? []).map((s) => s.url),
+  // Redes do painel (Configurações do site → Redes sociais); vazio enquanto não existirem
+  sameAs: (site.socials ?? []).map((s) => s.url).filter(Boolean),
   publishingPrinciples: absolute(site, '/politica-editorial/'),
   ethicsPolicy: absolute(site, '/politica-editorial/'),
   correctionsPolicy: absolute(site, '/politica-editorial/'),
@@ -57,8 +61,10 @@ export const article = (site: SiteSettings, post: Post, wordCount: number) => {
   const url = absolute(site, postPath(post))
   const img = post.heroImage
   const images = img
-    ? [img.sizes?.og?.url, img.sizes?.wide?.url, img.url].filter(Boolean).map((u) => mediaUrl(u!))
-    : [absolute(site, `/capas/${post.category.slug}/${post.slug}.png`)]
+    ? [img.sizes?.og, img.sizes?.wide, { url: img.url, width: img.width, height: img.height }]
+        .filter((v): v is { url: string; width?: number | null; height?: number | null } => Boolean(v?.url))
+        .map((v) => ({ '@type': 'ImageObject', url: mediaUrl(v.url), ...(v.width ? { width: v.width, height: v.height } : {}), ...(img.alt ? { caption: img.alt } : {}) }))
+    : [{ '@type': 'ImageObject', url: absolute(site, `/capas/${post.category.slug}/${post.slug}.png`), width: 1200, height: 630 }]
   return {
     '@type': post.evergreen ? 'Article' : 'NewsArticle',
     '@id': `${url}#artigo`,
@@ -69,7 +75,7 @@ export const article = (site: SiteSettings, post: Post, wordCount: number) => {
     ...(images?.length ? { image: images } : {}),
     datePublished: post.publishedAt,
     dateModified: post.contentUpdatedAt ?? post.publishedAt,
-    author: (post.authors ?? []).map((a) => ({ '@id': absolute(site, `${authorPath(a)}#pessoa`), name: a.name, url: absolute(site, authorPath(a)) })),
+    author: (post.authors ?? []).map((a) => ({ '@type': 'Person', '@id': absolute(site, `${authorPath(a)}#pessoa`), name: a.name, url: absolute(site, authorPath(a)) })),
     publisher: { '@id': absolute(site, '/#organizacao') },
     isPartOf: { '@id': absolute(site, '/#site') },
     articleSection: post.category.name,
@@ -106,3 +112,47 @@ export const collectionPage = (site: SiteSettings, c: Category, posts: Post[]) =
 
 export const graph = (...nodes: (object | null | undefined)[]) =>
   JSON.stringify({ '@context': 'https://schema.org', '@graph': nodes.filter(Boolean) }).replace(/</g, '\\u003c')
+
+/** Product + AggregateOffer a partir das caixas de preço do post (tabela de preços / onde comprar), em BRL. */
+export const productFromPrices = (site: SiteSettings, post: Post) => {
+  const blocks: any[] = []
+  const walk = (n: any) => {
+    if (n?.type === 'block' && ['priceTable', 'whereToBuy'].includes(n.fields?.blockType)) blocks.push(n.fields)
+    for (const c of n?.children ?? []) walk(c)
+  }
+  walk(post.content?.root)
+  const offers = blocks.flatMap((b) => (b.blockType === 'priceTable' ? b.offers ?? [] : b.items ?? []))
+  const prices = offers.filter((o: any) => typeof o.price === 'number' && o.price > 0 && o.availability !== 'esgotado').map((o: any) => o.price)
+  if (!prices.length) return null
+  const name = blocks.find((b) => b.product)?.product || post.title
+  const img = post.heroImage
+  return {
+    '@type': 'Product',
+    '@id': `${absolute(site, postPath(post))}#produto`,
+    name,
+    ...(img?.url ? { image: mediaUrl(img.sizes?.og?.url ?? img.url) } : {}),
+    description: post.dek,
+    brand: { '@type': 'Brand', name: 'Pokémon TCG' },
+    offers: {
+      '@type': 'AggregateOffer',
+      priceCurrency: 'BRL',
+      lowPrice: Math.min(...prices).toFixed(2),
+      highPrice: Math.max(...prices).toFixed(2),
+      offerCount: prices.length,
+      availability: 'https://schema.org/InStock',
+    },
+    subjectOf: { '@id': `${absolute(site, postPath(post))}#artigo` },
+  }
+}
+
+export const tagCollection = (site: SiteSettings, tag: { name: string; slug: string; description?: string | null }, posts: Post[], description: string) => ({
+  '@type': 'CollectionPage',
+  name: tag.name,
+  description,
+  url: absolute(site, `/tag/${tag.slug}/`),
+  isPartOf: { '@id': absolute(site, '/#site') },
+  mainEntity: {
+    '@type': 'ItemList',
+    itemListElement: posts.slice(0, 20).map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: absolute(site, postPath(p)), name: p.title })),
+  },
+})

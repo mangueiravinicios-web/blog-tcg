@@ -30,3 +30,19 @@ document.querySelectorAll<HTMLAnchorElement>('a[data-yt]').forEach((a) => {
     a.replaceWith(iframe)
   })
 })
+
+// Posts de hoje mostram a hora ("hoje, 14h32"). Feito no navegador porque o site é estático.
+{
+  const TZ = 'America/Sao_Paulo'
+  const day = (d: Date) => new Intl.DateTimeFormat('pt-BR', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d)
+  const today = day(new Date())
+  const yesterday = day(new Date(Date.now() - 864e5))
+  document.querySelectorAll<HTMLTimeElement>('time[data-relative]').forEach((t) => {
+    const d = new Date(t.dateTime)
+    if (isNaN(+d)) return
+    const hm = new Intl.DateTimeFormat('pt-BR', { timeZone: TZ, hour: '2-digit', minute: '2-digit' }).format(d).replace(':', 'h')
+    const k = day(d)
+    if (k === today) t.textContent = `hoje, ${hm}`
+    else if (k === yesterday) t.textContent = `ontem, ${hm}`
+  })
+}

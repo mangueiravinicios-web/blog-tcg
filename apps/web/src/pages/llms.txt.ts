@@ -1,11 +1,12 @@
 import type { APIRoute } from 'astro'
-import { categoryPath, getCategories, getPages, getPosts, getSettings, postPath } from '../lib/cms'
+import { authorPath, categoryPath, getAuthors, getCategories, getPages, getPosts, getSettings, postPath } from '../lib/cms'
+import { metaDescription } from '../lib/metaDescription'
 import { formatDay } from '../lib/format'
 import { absolute } from '../lib/seo'
 
 /** llms.txt (https://llmstxt.org): mapa do site para assistentes de IA. */
 export const GET: APIRoute = async () => {
-  const [site, cats, posts, pages] = await Promise.all([getSettings(), getCategories(), getPosts(), getPages()])
+  const [site, cats, posts, pages, authors] = await Promise.all([getSettings(), getCategories(), getPosts(), getPages(), getAuthors()])
   const md = (p: any) => absolute(site, postPath(p).replace(/\/$/, '') + '.md')
   const guides = posts.filter((p) => p.evergreen)
   const lines = [
@@ -29,6 +30,7 @@ export const GET: APIRoute = async () => {
     '## Sobre o site',
     '',
     ...pages.map((p) => `- [${p.title}](${absolute(site, `/${p.slug}/`)}): ${p.summary}`),
+    ...authors.map((a) => `- [${a.name}${a.jobTitle ? `, ${a.jobTitle}` : ''}](${absolute(site, authorPath(a))}): ${a.bio ? metaDescription(a.bio, 200) : 'Autor do site.'}`),
     `- [RSS completo](${absolute(site, '/rss.xml')})`,
     '',
     '## Optional',

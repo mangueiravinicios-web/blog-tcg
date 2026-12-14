@@ -3,6 +3,7 @@ import Base from '../../layouts/Base.astro'
 import PostCard from '../../components/PostCard.astro'
 import { authorPath, getAuthors, getPosts, getSettings, mediaUrl } from '../../lib/cms'
 import { graph, person } from '../../lib/seo'
+import { metaDescription } from '../../lib/metaDescription'
 
 export async function getStaticPaths() {
   const [authors, posts] = await Promise.all([getAuthors(), getPosts()])
@@ -15,7 +16,7 @@ const { author, list } = Astro.props
 const site = await getSettings()
 const ld = graph({ '@type': 'ProfilePage', mainEntity: person(site, author) })
 ---
-<Base title={author.name} description={author.bio ?? `Textos de ${author.name} no ${site.siteName}.`} path={authorPath(author)} jsonLd={ld}>
+<Base title={author.name} description={author.bio ? metaDescription(`${author.name}, ${author.bio.charAt(0).toLowerCase()}${author.bio.slice(1)}`) : `Textos de ${author.name} no ${site.siteName}.`} path={authorPath(author)} jsonLd={ld}>
   <header class="page-header author-header wrap">
     {author.avatar?.url && <img class="avatar" src={mediaUrl(author.avatar.sizes?.thumb?.url ?? author.avatar.url)} alt="" width="96" height="96" />}
     <h1>{author.name}</h1>

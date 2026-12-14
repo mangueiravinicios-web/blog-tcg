@@ -4,7 +4,8 @@ import PostCard from '../../components/PostCard.astro'
 import Breadcrumbs from '../../components/Breadcrumbs.astro'
 import { getPosts, tagPath } from '../../lib/cms'
 import type { Tag } from '../../lib/types'
-import { TAG_MIN_POSTS } from '../../lib/seo'
+import { TAG_MIN_POSTS, breadcrumbs, graph, tagCollection } from '../../lib/seo'
+import { getSettings } from '../../lib/cms'
 
 export async function getStaticPaths() {
   const posts = await getPosts()
@@ -16,9 +17,10 @@ export async function getStaticPaths() {
   }))
 }
 const { tag, list } = Astro.props
+const site = await getSettings()
 const desc = tag.description || `Notícias, preços e análises sobre ${tag.name} no Pokémon TCG.`
 ---
-<Base title={tag.name} description={desc} path={tagPath(tag)} noindex={list.length < TAG_MIN_POSTS}>
+<Base title={tag.name} description={desc} path={tagPath(tag)} noindex={list.length < TAG_MIN_POSTS} jsonLd={graph(tagCollection(site, tag, list, desc), breadcrumbs(site, [{ name: 'Início', path: '/' }, { name: tag.name, path: tagPath(tag) }]))}>
   <header class="page-header wrap">
     <Breadcrumbs items={[{ name: 'Início', path: '/' }, { name: 'Tags', path: tagPath(tag) }]} />
     <h1>{tag.name}</h1>

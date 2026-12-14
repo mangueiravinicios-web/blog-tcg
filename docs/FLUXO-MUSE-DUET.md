@@ -73,6 +73,13 @@ A cada 5 minutos a função `import-inbox` da Netlify (que também publica os ag
 > - Sem clickbait: o título promete só o que o texto entrega (o Discover pune isso). Rumor sempre com `isRumor: true` e a palavra "rumor" ou "relatado" no título.
 > - Link interno: cite 1–2 posts já publicados do blog quando o assunto for relacionado (consulta: `select title, slug from blog.posts where _status='published' order by published_at desc limit 30;`).
 >
+> 4c. Padrões da auditoria de 13/12 (todo post novo):
+> - Título até ~65 caracteres quando der, com a palavra que o brasileiro busca ("Pokémon" nos lançamentos); evite repetir o molde "X chega em DATA com Y" em todo post.
+> - Post de produto: sempre a caixa "Onde comprar" (`priceTable` com loja, preço em R$ e `surveyDate`). Produto ainda sem preço/data no Brasil: escreva uma estimativa ancorada no texto ("produtos equivalentes custaram R$ X–Y aqui", citando quais) em vez de só "ainda não há preço no Brasil".
+> - Links internos: 2 a 4 por post, no corpo do texto, ligando posts relacionados já publicados (não só no fim).
+> - Rumor: `isRumor: true`, a palavra "rumor" ou "relatado" no título e uma linha fina que não afirme o rumor como fato ("segundo vazamento…", "listagens indicam…").
+> - Atualização de preço ou confirmação de rumor: reenvie o post (mesmo `lead`) com a mudança; o site mostra "Atualizado em" e o schema usa dateModified.
+>
 > Regras: nunca publique nem altere blog.posts ou qualquer outra tabela; nunca apague linhas. No fim, me mande uma linha com: pautas novas do garimpo, pautas descartadas, títulos enviados e o resultado de cada um. Se não houver pauta boa, não escreva nada e me avise.
 
 ## Revisão pelo Telegram

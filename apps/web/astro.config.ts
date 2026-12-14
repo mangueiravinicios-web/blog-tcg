@@ -4,17 +4,31 @@ import type { AstroIntegration } from 'astro'
 import { promises as fs } from 'fs'
 import { fileURLToPath } from 'url'
 import { TAG_MIN_POSTS } from './src/lib/seo'
-import { getAffiliateLinks, getPosts, getRedirects, getSettings, postPath } from './src/lib/cms'
+import { getAffiliateLinks, getPosts, getRedirects, getSettings, mediaUrl, postPath } from './src/lib/cms'
 
 const settings = await getSettings().catch(() => null)
 const SITE = process.env.SITE_URL ?? settings?.siteUrl ?? 'http://localhost:4321'
 
 // Datas de modificação reais no sitemap
+// Datas reais: post = última atualização; home, editoria, tag e autor = post mais recente delas
 const lastmod = new Map<string, string>()
+const images = new Map<string, { url: string; caption?: string }[]>()
 const tagCount = new Map<string, number>()
+const newest = (url: string, iso: string) => { if (!lastmod.has(url) || lastmod.get(url)! < iso) lastmod.set(url, iso) }
 for (const p of await getPosts().catch(() => [])) {
-  lastmod.set(new URL(postPath(p), SITE).toString(), p.contentUpdatedAt ?? p.publishedAt)
-  for (const t of p.tags ?? []) tagCount.set(t.slug, (tagCount.get(t.slug) ?? 0) + 1)
+  const url = new URL(postPath(p), SITE).toString()
+  const when = p.contentUpdatedAt && p.contentUpdatedAt > p.publishedAt ? p.contentUpdatedAt : p.publishedAt
+  lastmod.set(url, when)
+  newest(new URL('/', SITE).toString(), when)
+  newest(new URL(`/${p.category.slug}/`, SITE).toString(), when)
+  for (const a of p.authors ?? []) newest(new URL(`/autor/${a.slug}/`, SITE).toString(), when)
+  for (const t of p.tags ?? []) {
+    tagCount.set(t.slug, (tagCount.get(t.slug) ?? 0) + 1)
+    newest(new URL(`/tag/${t.slug}/`, SITE).toString(), when)
+  }
+  const img = p.heroImage
+  const src = img?.sizes?.og?.url ?? img?.url
+  if (src) images.set(url, [{ url: mediaUrl(src)!, ...(img?.alt ? { caption: img.alt } : {}) }])
 }
 // Tags finas (menos de TAG_MIN_POSTS posts) ficam fora do sitemap e com noindex
 
@@ -54,12 +68,43 @@ const netlifyFiles = (): AstroIntegration => ({
           .filter(Boolean),
       ]
       await fs.writeFile(`${out}_redirects`, lines.join('\n') + '\n')
+      // CSP compatível com GA4 (gtag), fotos do Supabase, Netlify Image CDN, busca Pagefind (wasm) e vídeos do YouTube
+      const csp = [
+        "default-src 'self'",
+        "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://www.googletagmanager.com",
+        "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data: blob: https://uhoxhyynskjvdsykvful.supabase.co https://painel.nocautetcg.com.br https://i.ytimg.com https://*.google-analytics.com https://*.googletagmanager.com",
+        "font-src 'self'",
+        "worker-src 'self' blob:",
+        "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com",
+        "frame-src https://www.youtube-nocookie.com https://www.youtube.com",
+        "frame-ancestors 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "object-src 'none'",
+        'upgrade-insecure-requests',
+      ].join('; ')
+      const immutable = 'Cache-Control: public, max-age=31536000, immutable'
       const headers = `/*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: interest-cohort=()
+  X-Frame-Options: DENY
+  Content-Security-Policy: ${csp}
 /_astro/*
-  Cache-Control: public, max-age=31536000, immutable
+  ${immutable}
+/fonts/*
+  ${immutable}
+/favicon.svg
+  ${immutable}
+/og-default.png
+  ${immutable}
+/icon-192.png
+  ${immutable}
+/icon-512.png
+  ${immutable}
+/apple-touch-icon.png
+  ${immutable}
 /_pagefind/*
   Cache-Control: public, max-age=3600
 /ir/*
@@ -85,7 +130,9 @@ export default defineConfig({
       filter: inSitemap,
       serialize: (item) => {
         const lm = lastmod.get(item.url)
-        return lm ? { ...item, lastmod: lm } : item
+        const img = images.get(item.url)
+        // <image:image> dos posts (o pacote sitemap aceita "img" mesmo fora do tipo do Astro)
+        return { ...item, ...(lm ? { lastmod: lm } : {}), ...(img ? { img } : {}) } as typeof item
       },
     }),
     netlifyFiles(),

@@ -13,7 +13,20 @@ export const TARGET_IMAGES = 3
 /** Tipos de tag que nomeiam uma carta (o deck leva o nome da carta principal). */
 export const CARD_TAG_KINDS = ['deck', 'pokemon']
 
-export type CardImage = { name: string; data: Buffer; pageUrl: string }
+export type CardImage = { name: string; data: Buffer; pageUrl: string; label?: string }
+
+/**
+ * Nome da carta como a Limitless publica (página PT quando a imagem é a impressão brasileira, senão EN),
+ * para alt e legenda. Nunca traduz por conta própria: sem nome confirmado, devolve undefined.
+ */
+const limitlessCardName = async (pageUrl: string) => {
+  const res = await get(pageUrl, 8000).catch(() => null)
+  if (!res?.ok) return undefined
+  const title = (await res.text()).match(/<title>([^<]+)<\/title>/i)?.[1]?.trim()
+  // "Mega Lucario ex - Mega Evolution (MEG) #77 – Limitless" → "Mega Lucario ex"
+  const name = title?.split(/\s[-–|]\s/)[0]?.replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&').trim()
+  return name && name.length < 60 && !/limitless/i.test(name) ? name : undefined
+}
 
 const get = async (url: string, timeoutMs = 12000) => {
   const ctrl = new AbortController()
@@ -70,7 +83,11 @@ export const findCard = async (name: string, pick = 0): Promise<CardImage | null
   }
   for (const r of refs.slice(pick, pick + 4)) {
     const img = await limitlessImage(r.set, r.num)
-    if (img) return { name: ref ? name : name, data: img.data, pageUrl: `${LIMITLESS}/cards/${img.lang === 'PT' ? 'pt/' : ''}${r.set}/${r.num}` }
+    if (img) {
+      const pageUrl = `${LIMITLESS}/cards/${img.lang === 'PT' ? 'pt/' : ''}${r.set}/${r.num}`
+      const real = await limitlessCardName(pageUrl)
+      return { name, data: img.data, pageUrl, label: real ? `${real} (${r.set} ${r.num})` : `${r.set} ${r.num}` }
+    }
   }
   return ref ? null : findCardPtcgio(name)
 }
@@ -87,7 +104,7 @@ const findCardPtcgio = async (name: string): Promise<CardImage | null> => {
   if (!card) return null
   const img = await get(card.images.large)
   if (!img.ok) return null
-  return { name: card.name, data: Buffer.from(await img.arrayBuffer()), pageUrl: `https://pokemontcg.io/card/${card.id}` }
+  return { name: card.name, data: Buffer.from(await img.arrayBuffer()), pageUrl: `https://pokemontcg.io/card/${card.id}`, label: card.name }
 }
 
 /** Capa 1200×630 com até 3 cartas lado a lado, a principal no centro e um pouco maior. */

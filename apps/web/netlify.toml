@@ -8,3 +8,7 @@
 
 [functions]
   directory = "netlify/functions"
+
+# Netlify Image CDN: redimensiona e converte para WebP as fotos do Supabase Storage
+[images]
+  remote_images = ["https://uhoxhyynskjvdsykvful\\.supabase\\.co/storage/v1/object/public/.*"]

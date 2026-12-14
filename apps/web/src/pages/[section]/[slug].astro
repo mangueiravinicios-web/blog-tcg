@@ -1,5 +1,6 @@
 ---
 import GoogleFavorite from '../../components/GoogleFavorite.astro'
+import FollowUs from '../../components/FollowUs.astro'
 import Base from '../../layouts/Base.astro'
 import Breadcrumbs from '../../components/Breadcrumbs.astro'
 import PostCard from '../../components/PostCard.astro'
@@ -8,8 +9,9 @@ import ShareButtons from '../../components/ShareButtons.astro'
 import { authorPath, categoryPath, getLookups, getPosts, getSettings, mediaUrl, postPath, tagPath } from '../../lib/cms'
 import { formatDate, formatDateTime, formatDay, readingMinutes } from '../../lib/format'
 import { figure, plainText, renderRichText } from '../../lib/richtext'
-import { absolute, article, breadcrumbs, faqPage, graph, organization } from '../../lib/seo'
+import { absolute, article, breadcrumbs, faqPage, graph, organization, productFromPrices } from '../../lib/seo'
 import { coverPath } from '../../lib/cover'
+import { metaDescription } from '../../lib/metaDescription'
 import type { Post } from '../../lib/types'
 
 export async function getStaticPaths() {
@@ -46,11 +48,15 @@ const crumbs = [
 ]
 const og = post.meta?.image ?? post.heroImage
 const ogUrl = mediaUrl(og?.sizes?.og?.url ?? og?.url) ?? absolute(site, coverPath(post))
-const ld = graph(article(site, post, words), organization(site), breadcrumbs(site, crumbs), faqPage(post))
+// Descrição: a do SEO do post, salvo quando ela é só a linha fina cortada a 160 caracteres (aí usa a linha fina inteira);
+// sempre até 155 caracteres terminando em frase completa
+const md = post.meta?.description?.trim()
+const description = metaDescription(md && md !== post.dek && post.dek.startsWith(md) ? post.dek : md || post.dek)
+const ld = graph(article(site, post, words), organization(site), breadcrumbs(site, crumbs), faqPage(post), productFromPrices(site, post))
 ---
 <Base
   title={post.meta?.title || post.title}
-  description={post.meta?.description || post.dek}
+  description={description}
   path={postPath(post)}
   image={ogUrl}
   imageAlt={og?.alt}
@@ -67,7 +73,7 @@ const ld = graph(article(site, post, words), organization(site), breadcrumbs(sit
   <article class="post" data-pagefind-meta={`categoria:${post.category.name}`}>
     <header class="post-header wrap">
       <Breadcrumbs items={crumbs.slice(0, 2)} />
-      <h1 class="post-title" data-pagefind-meta="title">{post.title}</h1>
+      <h1 class="post-title" data-pagefind-meta="title">{post.isRumor && <span class="rumor-flag">Rumor</span>}{post.title}</h1>
       <p class="dek">{post.dek}</p>
       <div class="byline">
         <a class="byline-cat" href={categoryPath(post.category)} data-pagefind-filter="editoria">{post.category.name}</a>
@@ -76,7 +82,7 @@ const ld = graph(article(site, post, words), organization(site), breadcrumbs(sit
           <span>Por {post.authors.map((a, i) => <>{i > 0 && ', '}<a rel="author" href={authorPath(a)}>{a.name}</a></>)}</span>
         ) : null}
         <span class="muted">
-          <time datetime={post.publishedAt} title={formatDateTime(post.publishedAt)}>{formatDate(post.publishedAt)}</time>
+          <time datetime={post.publishedAt} title={formatDateTime(post.publishedAt)} data-relative>{formatDate(post.publishedAt)}</time>
           {updated && <> · Atualizado em <time datetime={updated}>{formatDateTime(updated)}</time></>}
           {' · '}{minutes} min de leitura
         </span>
@@ -100,8 +106,8 @@ const ld = graph(article(site, post, words), organization(site), breadcrumbs(sit
 
     {post.faq && post.faq.length > 0 && (
       <section class="faq wrap" aria-labelledby="faq-titulo">
-        <h2 id="faq-titulo">Perguntas frequentes</h2>
-        <dl>{post.faq.map((f) => <div><dt>{f.question}</dt><dd>{f.answer}</dd></div>)}</dl>
+        <h2 id="faq-titulo">Respostas rápidas</h2>
+        {post.faq.map((f) => <details><summary>{f.question}</summary><p>{f.answer}</p></details>)}
       </section>
     )}
 
@@ -127,10 +133,12 @@ const ld = graph(article(site, post, words), organization(site), breadcrumbs(sit
   </article>
 
   <div class="wrap gfav-wrap" data-pagefind-ignore><GoogleFavorite site={site} /></div>
+  <FollowUs site={site} />
   {related.length > 0 && (
     <aside class="related wrap" aria-labelledby="relacionados" data-pagefind-ignore>
       <h2 id="relacionados" class="section-title">Leia também</h2>
       <div class="list">{related.map((p) => <PostCard post={p} variant="compact" headingLevel={3} />)}</div>
     </aside>
   )}
+  <p class="to-top wrap" data-pagefind-ignore><a href="#conteudo">Voltar ao topo <span aria-hidden="true">↑</span></a></p>
 </Base>

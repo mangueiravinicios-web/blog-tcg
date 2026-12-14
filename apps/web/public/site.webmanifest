@@ -3,7 +3,7 @@
   "short_name": "Nocaute TCG",
   "description": "Notícias de Pokémon TCG para quem joga e coleciona no Brasil",
   "lang": "pt-BR",
-  "start_url": "/?utm_source=app",
+  "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#d93d25",

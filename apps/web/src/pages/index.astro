@@ -9,13 +9,17 @@ const lead = posts.find((p) => p.featured) ?? posts[0]
 const rest = posts.filter((p) => p !== lead)
 const latest = rest.slice(0, 8)
 const shown = new Set([lead?.id, ...latest.map((p) => p.id)])
-const guides = posts.filter((p) => p.evergreen).slice(0, 5)
+// Nada se repete na home: guias e seções por editoria só mostram o que não apareceu acima
+const guides = posts.filter((p) => p.evergreen && !shown.has(p.id)).slice(0, 5)
+for (const g of guides) shown.add(g.id)
+const SECTION_MIN = 3 // seção só aparece com pelo menos 3 posts próprios
 const sections = cats
   .map((c) => ({ c, list: posts.filter((p) => p.category.id === c.id && !shown.has(p.id)).slice(0, 3) }))
-  .filter((s) => s.list.length > 0)
+  .filter((s) => s.list.length >= SECTION_MIN)
+const TAGLINE = 'Notícias de Pokémon TCG no Brasil: lançamentos com preços em reais, competitivo e colecionismo'
 ---
 <Base title={`${site.siteName} — ${site.tagline ?? 'Notícias de Pokémon TCG'}`} fullTitle description={site.description} path="/" jsonLd={graph(organization(site), website(site))}>
-  <h1 class="sr-only">{site.siteName}: {site.tagline}</h1>
+  <h1 class="home-tagline wrap-wide">{TAGLINE}</h1>
   {lead ? (
     <>
       <section class="home-lead wrap-wide" aria-label="Destaque">

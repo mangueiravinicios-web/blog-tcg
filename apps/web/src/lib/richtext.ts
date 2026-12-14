@@ -1,5 +1,6 @@
 import { resolveOfferLink } from './affiliate'
 import { mediaUrl, type Lookups } from './cms'
+import { cdn, srcsetFor } from './img'
 import { brl, escapeHtml as e, formatDay } from './format'
 
 /**
@@ -64,7 +65,7 @@ function renderBlock(f: any, ctx: Ctx): string {
           return `<tr${lowest}><th scope="row">${e(store)}</th><td class="num">${brl(o.price)}${o.note ? ` <span class="note">${e(o.note)}</span>` : ''}</td><td>${e(AVAIL[o.availability] ?? '')}</td><td class="link">${link}</td></tr>`
         })
         .join('')
-      return `<figure class="block price-table"><figcaption><strong>${e(f.title || 'Preços no Brasil')}</strong>${f.product ? `<span class="product">${e(f.product)}</span>` : ''}<span class="survey">Pesquisa em <time datetime="${e(f.surveyDate)}">${formatDay(f.surveyDate)}</time></span></figcaption><div class="table-scroll"><table><thead><tr><th scope="col">Loja</th><th scope="col" class="num">Preço</th><th scope="col">Disponibilidade</th><th scope="col"><span class="sr-only">Link</span></th></tr></thead><tbody>${rows}</tbody></table></div>${f.footnote ? `<p class="footnote">${e(f.footnote)}</p>` : ''}</figure>`
+      return `<figure class="block price-table"><figcaption><strong>Onde comprar</strong>${f.product ? `<span class="product">${e(f.product)}</span>` : ''}<span class="survey">Pesquisa em <time datetime="${e(f.surveyDate)}">${formatDay(f.surveyDate)}</time></span></figcaption><div class="table-scroll"><table><thead><tr><th scope="col">Loja</th><th scope="col" class="num">Preço</th><th scope="col">Disponibilidade</th><th scope="col"><span class="sr-only">Link</span></th></tr></thead><tbody>${rows}</tbody></table></div>${f.footnote ? `<p class="footnote">${e(f.footnote)}</p>` : ''}</figure>`
     }
     case 'cardValue': {
       const cards = f.cards ?? []
@@ -91,7 +92,9 @@ function renderBlock(f: any, ctx: Ctx): string {
           return `<li>${a || e(store)}</li>`
         })
         .join('')
-      return `<aside class="block where-to-buy" aria-label="${e(f.title || 'Onde comprar')}"><p class="wtb-title">${e(f.title || 'Onde comprar')}</p><ul>${items}</ul></aside>`
+      // Título fixo em todo post de produto; um título próprio do painel vira subtítulo
+      const sub = f.title && !/^onde comprar$/i.test(f.title.trim()) ? ` <span class="product">${e(f.title)}</span>` : ''
+      return `<aside class="block where-to-buy" aria-label="Onde comprar"><p class="wtb-title">Onde comprar${sub}</p><ul>${items}</ul></aside>`
     }
     case 'verdict':
       return `<section class="block verdict" aria-label="Veredito"><dl>${(f.items ?? [])
@@ -219,19 +222,21 @@ function renderNode(n: any, ctx: Ctx): string {
 }
 
 export function figure(m: any, caption?: string | null, opts: { eager?: boolean; sizes?: string } = {}) {
-  const srcset = ['card', 'content', 'wide']
-    .map((k) => m.sizes?.[k])
-    .filter((s: any) => s?.url && s?.width)
-    .map((s: any) => `${mediaUrl(s.url)} ${s.width}w`)
-    .join(', ')
-  const src = mediaUrl(m.sizes?.content?.url ?? m.url)
+  // Maior versão disponível → a CDN gera 400/800/1200 px em WebP
+  const big = [m.sizes?.wide, m.sizes?.og, m.sizes?.content].find((s: any) => s?.url && s?.width) ?? { url: m.url, width: m.width }
+  const full = mediaUrl(big.url) ?? ''
+  const srcset = srcsetFor(full, big.width)
+  const src = cdn(full, Math.min(800, big.width ?? 800))
   const credit = m.credit
     ? `<span class="credit">${m.creditUrl ? `<a href="${e(m.creditUrl)}" target="_blank" rel="noopener">${e(m.credit)}</a>` : e(m.credit)}</span>`
     : ''
-  const cap = caption || credit ? `<figcaption>${caption ? `<span>${e(caption)}</span>` : ''}${credit}</figcaption>` : ''
+  // Imagem de carta sem legenda própria: a legenda nomeia a carta (o alt vem como "Carta Nome (SET 77)")
+  if (!caption && typeof m.alt === 'string' && /^Carta\s/.test(m.alt)) caption = m.alt.replace(/^Carta\s+/, '')
+  const cap = caption || credit ? `<figcaption>${caption ? `<span class="caption">${e(caption)}</span>` : ''}${credit}</figcaption>` : ''
   // Foto em pé (caixa de produto, carta): mostra inteira, numa moldura, sem ocupar a tela toda
   const portrait = m.width && m.height && m.height > m.width * 1.05
-  return `<figure class="media${portrait ? ' media-portrait' : ''}"><img src="${e(src)}"${srcset ? ` srcset="${srcset}" sizes="${opts.sizes ?? '(min-width: 760px) 720px, 100vw'}"` : ''} alt="${e(m.alt)}" width="${m.width ?? ''}" height="${m.height ?? ''}" ${opts.eager ? 'fetchpriority="high" decoding="async"' : 'loading="lazy" decoding="async"'}>${cap}</figure>`
+  const sizes = opts.sizes ?? (portrait ? '(min-width: 760px) 360px, 80vw' : '(min-width: 760px) 720px, 100vw')
+  return `<figure class="media${portrait ? ' media-portrait' : ''}"><img src="${e(src)}"${srcset ? ` srcset="${e(srcset)}" sizes="${sizes}"` : ''} alt="${e(m.alt)}" width="${m.width ?? ''}" height="${m.height ?? ''}" ${opts.eager ? 'fetchpriority="high" decoding="async"' : 'loading="lazy" decoding="async"'}>${cap}</figure>`
 }
 
 export function renderRichText(value: any, lk: Lookups, postPathFor: Ctx['postPathFor'] = () => undefined) {
@@ -287,7 +292,7 @@ function toMd(n: any, lk: Lookups, depth = 0): string {
       const store = (id: any) => (typeof id === 'object' ? id?.name : lk.stores.get(id)?.name) ?? 'Loja'
       if (f.blockType === 'priceTable')
         return [
-          `**${f.title || 'Preços no Brasil'}**${f.product ? ` — ${f.product}` : ''} (pesquisa em ${formatDay(f.surveyDate)})`,
+          `**Onde comprar**${f.product ? ` — ${f.product}` : ''} (pesquisa em ${formatDay(f.surveyDate)})`,
           '',
           '| Loja | Preço | Obs. |',
           '|---|---|---|',
@@ -300,7 +305,7 @@ function toMd(n: any, lk: Lookups, depth = 0): string {
       if (f.blockType === 'topCut')
         return [`**${f.title}**`, '', '| Pos. | Jogador(a) | Deck |', '|---|---|---|', ...(f.rows ?? []).map((r: any) => `| ${r.placement} | ${r.player} | ${r.deck} |`)].join('\n')
       if (f.blockType === 'decklist') return `**${f.name}**\n\n\`\`\`\n${f.list}\n\`\`\``
-      if (f.blockType === 'whereToBuy') return `**${f.title || 'Onde comprar'}:** ${(f.items ?? []).map((it: any) => store(it.store) + (it.price ? ` (${brl(it.price)})` : '')).join(', ')}`
+      if (f.blockType === 'whereToBuy') return `**Onde comprar:** ${(f.items ?? []).map((it: any) => store(it.store) + (it.price ? ` (${brl(it.price)})` : '')).join(', ')}`
       if (f.blockType === 'youtube') return `[Vídeo: ${f.title}](${f.url})`
       return ''
     }

@@ -1,0 +1,15 @@
+---
+import type { SiteSettings } from '../lib/types'
+// Redes do Nocaute: vêm de Configurações do site → Redes sociais no painel.
+// Sem perfis cadastrados, nada aparece (não há URL inventada).
+interface Props { site: SiteSettings }
+const { site } = Astro.props
+const NET: Record<string, string> = { instagram: 'Instagram', x: 'X', youtube: 'YouTube', tiktok: 'TikTok', threads: 'Threads', bluesky: 'Bluesky', whatsapp: 'WhatsApp', discord: 'Discord', telegram: 'Telegram' }
+const socials = (site.socials ?? []).filter((s) => s.url)
+---
+{socials.length > 0 && (
+  <nav class="follow wrap" aria-label="Siga o Nocaute" data-pagefind-ignore>
+    <p class="follow-title">Siga o {site.siteName}</p>
+    <ul>{socials.map((s) => <li><a href={s.url} rel="me noopener" target="_blank">{NET[s.network] ?? s.network}</a></li>)}</ul>
+  </nav>
+)}

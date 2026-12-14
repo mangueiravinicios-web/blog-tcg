@@ -12,14 +12,14 @@ export async function getStaticPaths() {
 
 export const postToMarkdown = (p: Post, siteUrl: string, body: string) =>
   [
-    `# ${p.title}`,
+    `# ${p.isRumor ? '[Rumor] ' : ''}${p.title}`,
     '',
     `> ${p.dek}`,
     '',
     [
       `- Editoria: ${p.category.name}`,
       `- Publicado: ${formatDay(p.publishedAt)}`,
-      p.contentUpdatedAt ? `- Atualizado: ${formatDay(p.contentUpdatedAt)}` : '',
+      `- Atualizado: ${formatDay(p.contentUpdatedAt && p.contentUpdatedAt > p.publishedAt ? p.contentUpdatedAt : p.publishedAt)}`,
       p.authors?.length ? `- Autoria: ${p.authors.map((a) => a.name).join(', ')}` : '',
       p.isRumor ? '- Status: RUMOR / VAZAMENTO (não oficial)' : '',
       `- URL: ${siteUrl}`,
