@@ -13,7 +13,7 @@ export const TARGET_IMAGES = 3
 /** Tipos de tag que nomeiam uma carta (o deck leva o nome da carta principal). */
 export const CARD_TAG_KINDS = ['deck', 'pokemon']
 
-export type CardImage = { name: string; data: Buffer; pageUrl: string; label?: string }
+export type CardImage = { name: string; data: Buffer; pageUrl: string; label?: string; realName?: string; set?: string; num?: number }
 
 /**
  * Nome da carta como a Limitless publica (página PT quando a imagem é a impressão brasileira, senão EN),
@@ -86,7 +86,7 @@ export const findCard = async (name: string, pick = 0): Promise<CardImage | null
     if (img) {
       const pageUrl = `${LIMITLESS}/cards/${img.lang === 'PT' ? 'pt/' : ''}${r.set}/${r.num}`
       const real = await limitlessCardName(pageUrl)
-      return { name, data: img.data, pageUrl, label: real ? `${real} (${r.set} ${r.num})` : `${r.set} ${r.num}` }
+      return { name, data: img.data, pageUrl, label: real ? `${real} (${r.set} ${r.num})` : `${r.set} ${r.num}`, realName: real, set: r.set, num: r.num }
     }
   }
   return ref ? null : findCardPtcgio(name)
@@ -136,4 +136,19 @@ export const cardsBanner = async (cards: CardImage[]) => {
     .composite(layers)
     .jpeg({ quality: 88 })
     .toBuffer()
+}
+
+/**
+ * Alt e legenda da carta: nome (como a Limitless publica), coleção em português (blog.colecoes) e número.
+ * Ex.: alt "Carta Mega Lucario ex, da coleção Megaevolução, nº 77"; legenda "Mega Lucario ex · Megaevolução, nº 77".
+ * Sem nome PT da coleção na tabela, usa o código da coleção (nunca traduz por conta própria).
+ */
+export const cardText = (card: CardImage, colecoes: { code: string; name_pt: string | null }[], fallbackName: string) => {
+  const name = card.realName || fallbackName
+  const setPt = card.set ? colecoes.find((c) => c.code?.toUpperCase() === card.set)?.name_pt : undefined
+  const where = card.set ? `${setPt ?? card.set}, nº ${card.num}` : ''
+  return {
+    alt: `Carta ${name}${where ? `, da coleção ${where}` : ''}`,
+    caption: `${name}${where ? ` · ${where}` : ''}`,
+  }
 }

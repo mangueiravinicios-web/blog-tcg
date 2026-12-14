@@ -136,7 +136,25 @@ const fetchImage = async (url: string) => {
   return { data, type, width: meta.width, height: meta.height }
 }
 
-export type FoundImage = { data: Buffer; type: string; pageUrl: string; imageUrl: string; official: boolean; siteName: string }
+export type FoundImage = { data: Buffer; type: string; pageUrl: string; imageUrl: string; official: boolean; siteName: string; alt?: string }
+
+/** Texto alternativo que a própria página dá para a imagem (alt do <img> ou og:image:alt). */
+export const altFromHtml = (html: string, imageUrl: string) => {
+  const file = imageUrl.split('?')[0].split('/').pop() ?? ''
+  if (file) {
+    for (const tag of html.match(/<img\s[^>]*>/gi) ?? []) {
+      if (!tag.includes(file)) continue
+      const alt = tag.match(/\balt=["']([^"']{6,200})["']/i)?.[1]
+      if (alt) return decode(alt).trim()
+    }
+  }
+  for (const tag of html.match(/<meta\s+[^>]*>/gi) ?? []) {
+    const key = tag.match(/(?:property|name)=["']([^"']+)["']/i)?.[1]?.toLowerCase()
+    const content = tag.match(/content=["']([^"']{6,200})["']/i)?.[1]
+    if (content && (key === 'og:image:alt' || key === 'twitter:image:alt')) return decode(content).trim()
+  }
+  return undefined
+}
 
 export const findOfficialImage = async (pages: ImageCandidatePage[], log?: (m: string) => void): Promise<FoundImage | null> => {
   for (const page of rankPages(pages).slice(0, 6)) {
@@ -147,7 +165,7 @@ export const findOfficialImage = async (pages: ImageCandidatePage[], log?: (m: s
       for (const imageUrl of imagesFromHtml(html, page.url).slice(0, 3)) {
         const img = await fetchImage(imageUrl)
         if (img) {
-          return { ...img, pageUrl: page.url, imageUrl, official: isOfficial(page.url), siteName: page.name || host(page.url) }
+          return { ...img, pageUrl: page.url, imageUrl, official: isOfficial(page.url), siteName: page.name || host(page.url), alt: altFromHtml(html, imageUrl) }
         }
       }
     } catch (e) {
@@ -184,7 +202,7 @@ export const findImages = async (
         const hash = await imageHash(img.data).catch(() => '')
         if (hash && hashes.some((h) => sameImage(h, hash))) continue
         if (hash) hashes.push(hash)
-        found.push({ ...img, pageUrl: page.url, imageUrl, official: isOfficial(page.url), siteName: page.name || host(page.url) })
+        found.push({ ...img, pageUrl: page.url, imageUrl, official: isOfficial(page.url), siteName: page.name || host(page.url), alt: altFromHtml(html, imageUrl) })
         perPage++
       }
     } catch (e) {

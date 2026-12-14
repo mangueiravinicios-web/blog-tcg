@@ -39,6 +39,14 @@ const editorialFlow: CollectionBeforeChangeHook = ({ data, originalDoc, operatio
     data.origin = 'agente'
   }
 
+  // Revisão de um post publicado (pela caixa do Duet): só versão rascunho "Em revisão";
+  // o publicado continua no ar e só sai do lugar quando alguém publicar no painel
+  if (context?.reviewPublished) {
+    data._status = 'draft'
+    data.editorialStatus = 'revisao'
+    return data
+  }
+
   // Estrutura do formato no primeiro salvamento
   if (operation === 'create' && isEmptyRichText(data.content) && data.format) {
     data.content = templateFor(data.format as PostFormat)
@@ -141,7 +149,7 @@ const notifyTelegram: CollectionAfterChangeHook = async ({ doc, previousDoc, ope
   const entered = operation === 'create' || previousDoc?.editorialStatus !== 'revisao'
   const agentUpdate = hasRole(req, 'agent') && operation === 'update'
   if (!entered && !agentUpdate) return doc
-  await notifyReview(req.payload, doc, entered ? 'novo' : 'atualizado')
+  await notifyReview(req.payload, doc, context?.reviewPublished ? 'revisao-publicado' : entered ? 'novo' : 'atualizado')
   return doc
 }
 

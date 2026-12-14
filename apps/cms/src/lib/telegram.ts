@@ -63,13 +63,13 @@ const fmtSlot = (d: Date) =>
 const firstLine = (s?: string) => (s ?? '').split('\n').map((l) => l.trim()).filter(Boolean)
 
 /** Manda o card de revisão de um post para o dono. */
-export const notifyReview = async (payload: Payload, post: any, reason: 'novo' | 'atualizado') => {
+export const notifyReview = async (payload: Payload, post: any, reason: 'novo' | 'atualizado' | 'revisao-publicado') => {
   if (!telegramEnabled() || !OWNER()) return
   const notes = firstLine(post.agentNotes)
   const warnings = notes.filter((l) => l.startsWith('⚠')).map((l) => l.slice(0, 220))
   const sources = (post.sources ?? []).map((s: any) => s?.name).filter(Boolean).slice(0, 3).join(', ')
   const text = [
-    `${reason === 'novo' ? '🆕 Novo post para revisar' : '✏️ Post atualizado'} · #${post.id}`,
+    `${reason === 'novo' ? '🆕 Novo post para revisar' : reason === 'revisao-publicado' ? '📝 Revisão de post publicado (o original segue no ar)' : '✏️ Post atualizado'} · #${post.id}`,
     `<b>${esc(post.title ?? '')}</b>`,
     post.dek ? esc(post.dek) : '',
     sources ? `Fontes: ${esc(sources)}` : '',
@@ -80,7 +80,11 @@ export const notifyReview = async (payload: Payload, post: any, reason: 'novo' |
     .join('\n\n')
     .slice(0, 3900)
   const slot = nextSlot()
-  const keyboard = {
+  // Revisão de publicado: publicar é no painel, então o cartão não tem Publicar/Agendar/Descartar
+  const panelUrl = `${(process.env.CMS_PUBLIC_URL ?? '').replace(/\/$/, '')}/admin/collections/posts/${post.id}`
+  const keyboard = reason === 'revisao-publicado'
+    ? { inline_keyboard: [[{ text: '👁 Ver prévia', url: previewUrl(post.id) }], [{ text: '🛠 Abrir no painel', url: panelUrl }], [{ text: '✏️ Pedir ajuste', callback_data: `aj:${post.id}` }]] }
+    : {
     inline_keyboard: [
       [{ text: '👁 Ver prévia', url: previewUrl(post.id) }],
       [

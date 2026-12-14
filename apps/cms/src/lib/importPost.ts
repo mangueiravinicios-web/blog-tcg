@@ -1,5 +1,6 @@
 import { autoHeroImage } from './officialImage'
 import { tokenizeCards } from './cardTokens'
+import { cardText } from './cardImages'
 import { metaDescription } from './metaDescription'
 import type { Payload, PayloadRequest } from 'payload'
 import { findCard } from './cardImages'
@@ -28,6 +29,15 @@ export type ImportInput = {
   title: string
   /** Título curto para o Google (até 60 caracteres) */
   seoTitle?: string
+  /** Descrição para o Google (até ~155 caracteres). Sem ela, a linha fina cortada numa palavra inteira. */
+  metaDescription?: string
+  /**
+   * Revisão de um post JÁ PUBLICADO: grava uma versão rascunho por cima (o publicado continua no ar),
+   * marca "Em revisão" e avisa no Telegram. Exige postId. Publicar a revisão continua sendo no painel.
+   */
+  revisaPublicado?: boolean
+  /** Post a atualizar (obrigatório com revisaPublicado) */
+  postId?: string | number
   dek: string
   format?: (typeof POST_FORMATS)[number]['value']
   category: string // slug ou nome da editoria
@@ -306,14 +316,24 @@ export const importPost = async (
 
   // Post já existente: o da pauta (repostagem) ou o mesmo externalId
   let existing: any = null
-  if (opts.postId) {
-    existing = await payload.findByID({ collection: 'posts', id: opts.postId, depth: 0, draft: true, overrideAccess: true }).catch(() => null)
+  const targetId = input.revisaPublicado ? (input.postId ?? opts.postId) : (opts.postId ?? input.postId)
+  if (input.revisaPublicado && !targetId) return { ok: false, error: 'revisaPublicado precisa de postId (o número do post publicado).', input: input.title }
+  if (targetId) {
+    existing = await payload.findByID({ collection: 'posts', id: targetId, depth: 0, draft: true, overrideAccess: true }).catch(() => null)
+    if (!existing && input.revisaPublicado) return { ok: false, error: `Post ${targetId} não encontrado.`, input: input.title }
   }
   if (!existing) {
     const dup = await payload.find({ collection: 'posts', where: { externalId: { equals: externalId } }, limit: 1, depth: 0, draft: true, overrideAccess: true })
     existing = dup.docs[0] ?? null
   }
-  if (existing) {
+  // Revisão de publicado: o documento principal está publicado (a última versão pode já ser uma revisão em rascunho)
+  let reviewPublished = false
+  if (existing && input.revisaPublicado) {
+    const live = await payload.findByID({ collection: 'posts', id: existing.id, depth: 0, draft: false, overrideAccess: true }).catch(() => null)
+    if (live?._status !== 'published') return { ok: false, error: `O post ${existing.id} não está publicado; envie sem revisaPublicado.`, input: input.title }
+    reviewPublished = true
+  }
+  if (existing && !reviewPublished) {
     const editable = ['rascunho', 'revisao'].includes(existing.editorialStatus) && existing._status !== 'published'
     if (!editable) {
       return {
@@ -322,7 +342,7 @@ export const importPost = async (
         slug: existing.slug,
         status: 'duplicate',
         adminUrl: `${adminBase}/${existing.id}`,
-        notice: 'Este post já foi aprovado ou publicado, então o envio não alterou nada. Peça a mudança ao editor.',
+        notice: 'Este post já foi aprovado ou publicado, então o envio não alterou nada. Para revisar um publicado, reenvie com revisaPublicado: true e postId.',
       }
     }
   }
@@ -379,14 +399,16 @@ export const importPost = async (
         cardMisses.push(name)
         continue
       }
+      const cardInfo = cardText(card, colecoes, name)
       const media = await payload.create({
         collection: 'media',
-        data: { alt: `Carta ${card.label ?? name}`, credit: 'Divulgação/The Pokémon Company', creditUrl: card.pageUrl },
+        data: { alt: cardInfo.alt, credit: 'Divulgação/The Pokémon Company', creditUrl: card.pageUrl },
         file: { data: card.data, mimetype: 'image/png', name: `carta-${name.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36)}.png`, size: card.data.length },
         overrideAccess: true,
         req,
       })
-      children.push({ type: 'upload', version: 3, format: '', id: Math.random().toString(16).slice(2, 14) + Date.now().toString(16), fields: null, relationTo: 'media', value: media.id })
+      // Legenda no próprio nó (fields.caption): a figcaption mostra o nome e o crédito fica ao lado
+      children.push({ type: 'upload', version: 3, format: '', id: Math.random().toString(16).slice(2, 14) + Date.now().toString(16), fields: { caption: cardInfo.caption }, relationTo: 'media', value: media.id })
     }
     content = { ...content, root: { ...content.root, children } }
   }
@@ -454,7 +476,12 @@ export const importPost = async (
     scheduledFor: input.scheduledFor,
     heroImage: heroImage ?? null,
     ...(input.social ? { social: { enabled: true, mode: input.social.mode ?? 'agora', x: input.social.x, threads: input.social.threads, instagram: input.social.instagram } } : {}),
-    ...(input.seoTitle ? { meta: { title: input.seoTitle.slice(0, 70), description: metaDescription(input.dek) } } : {}),
+    // Description sempre gravada: a do cabeçalho (metaDescription) ou a linha fina cortada sem partir palavra
+    meta: {
+      ...(existing?.meta ?? {}),
+      ...(input.seoTitle ? { title: input.seoTitle.trim().slice(0, 70) } : {}),
+      description: metaDescription(input.metaDescription?.trim() || input.dek),
+    },
     origin,
     editorialStatus: 'revisao',
     _status: 'draft',
@@ -463,8 +490,25 @@ export const importPost = async (
 
   if (existing) {
     // Atualiza o rascunho em revisão (mantém slug e externalId originais). Nunca publica.
-    const doc = await payload.update({ collection: 'posts', id: existing.id, draft: true, req, depth: 0, data: data as any, context: { skipTelegram: Boolean(opts.skipCover) } })
-    return { ok: true, id: doc.id, slug: doc.slug as string, status: 'updated', adminUrl: `${adminBase}/${doc.id}`, imageWarning }
+    // Revisão de publicado: draft: true grava só uma versão nova; o publicado segue no ar até alguém publicar no painel
+    const doc = await payload.update({
+      collection: 'posts',
+      id: existing.id,
+      draft: true,
+      req,
+      depth: 0,
+      data: data as any,
+      context: { skipTelegram: Boolean(opts.skipCover), reviewPublished },
+    })
+    return {
+      ok: true,
+      id: doc.id,
+      slug: doc.slug as string,
+      status: 'updated',
+      adminUrl: `${adminBase}/${doc.id}`,
+      imageWarning,
+      ...(reviewPublished ? { notice: 'Revisão gravada como rascunho sobre o post publicado (o publicado continua no ar). Publique a revisão no painel.' } : {}),
+    }
   }
 
   const doc = await payload.create({ collection: 'posts', draft: true, req, depth: 0, data: { ...data, externalId } as any, context: { skipTelegram: Boolean(opts.skipCover) } })

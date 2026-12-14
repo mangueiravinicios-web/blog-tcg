@@ -24,3 +24,7 @@ export const readingMinutes = (text: string) => Math.max(1, Math.round(text.spli
 
 export const escapeHtml = (s: unknown) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
+
+/** "[Rumor] " antes do título quando o post é rumor (sem duplicar se o título já começa assim). */
+export const rumorTitle = (title: string, isRumor?: boolean | null) =>
+  isRumor && !/^\s*\[?rumor\b/i.test(title) ? `[Rumor] ${title}` : title

@@ -1,6 +1,6 @@
 ---
 import { categoryPath, mediaUrl, postPath } from '../lib/cms'
-import { formatDate } from '../lib/format'
+import { formatDate, rumorTitle } from '../lib/format'
 import type { Post } from '../lib/types'
 import RumorBadge from './RumorBadge.astro'
 import { coverPath } from '../lib/cover'
@@ -30,7 +30,7 @@ const alt = img?.alt ?? ''
     </a>
   )}
   <div class="card-body">
-    <H class="card-title"><a href={postPath(post)}>{post.title}</a></H>
+    <H class="card-title"><a href={postPath(post)}>{rumorTitle(post.title, post.isRumor)}</a></H>
     {variant !== 'compact' && <p class="card-dek">{post.dek}</p>}
     <p class="card-meta">
       {showCategory && <a class="card-cat" href={categoryPath(post.category)}>{post.category.name}</a>}

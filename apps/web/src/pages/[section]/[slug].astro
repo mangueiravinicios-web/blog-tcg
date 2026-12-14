@@ -7,7 +7,7 @@ import PostCard from '../../components/PostCard.astro'
 import RumorBadge from '../../components/RumorBadge.astro'
 import ShareButtons from '../../components/ShareButtons.astro'
 import { authorPath, categoryPath, getLookups, getPosts, getSettings, mediaUrl, postPath, tagPath } from '../../lib/cms'
-import { formatDate, formatDateTime, formatDay, readingMinutes } from '../../lib/format'
+import { formatDate, formatDateTime, formatDay, readingMinutes, rumorTitle } from '../../lib/format'
 import { figure, plainText, renderRichText } from '../../lib/richtext'
 import { absolute, article, breadcrumbs, faqPage, graph, organization, productFromPrices } from '../../lib/seo'
 import { coverPath } from '../../lib/cover'
@@ -55,7 +55,7 @@ const description = metaDescription(md && md !== post.dek && post.dek.startsWith
 const ld = graph(article(site, post, words), organization(site), breadcrumbs(site, crumbs), faqPage(post), productFromPrices(site, post))
 ---
 <Base
-  title={post.meta?.title || post.title}
+  title={rumorTitle(post.meta?.title || post.title, post.isRumor)}
   description={description}
   path={postPath(post)}
   image={ogUrl}
@@ -73,7 +73,7 @@ const ld = graph(article(site, post, words), organization(site), breadcrumbs(sit
   <article class="post" data-pagefind-meta={`categoria:${post.category.name}`}>
     <header class="post-header wrap">
       <Breadcrumbs items={crumbs.slice(0, 2)} />
-      <h1 class="post-title" data-pagefind-meta="title">{post.isRumor && <><span class="rumor-flag">Rumor</span><span class="sr-only">: </span></>}{post.title}</h1>
+      <h1 class="post-title" data-pagefind-meta="title">{rumorTitle(post.title, post.isRumor)}</h1>
       <p class="dek">{post.dek}</p>
       <div class="byline">
         <a class="byline-cat" href={categoryPath(post.category)} data-pagefind-filter="editoria">{post.category.name}</a>

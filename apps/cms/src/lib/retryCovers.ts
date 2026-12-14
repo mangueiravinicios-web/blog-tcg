@@ -1,4 +1,6 @@
 import type { Payload } from 'payload'
+import { cardText } from './cardImages'
+import { loadColecoes } from './colecoes'
 import sharp from 'sharp'
 import { CARD_FORMATS, CARD_TAG_KINDS, cardsBanner, findCard, type CardImage } from './cardImages'
 import { findImages, imageHash, pagesFromPost, rankPages, saveFoundImage } from './officialImage'
@@ -108,11 +110,12 @@ const cardPhotos = async (payload: Payload, post: any, need: number, hasHero: bo
   const ids: (string | number)[] = []
   if (!hasHero) {
     const banner = await cardsBanner(cards)
-    ids.push(await saveBuffer(payload, banner, `Cartas ${cards.map((c) => c.name).join(', ')}`, credit, cards[0].pageUrl, `cartas-${slug(cards[0].name)}`))
+    ids.push(await saveBuffer(payload, banner, `Cartas ${cards.map((c) => c.realName || c.name).join(', ')}`, credit, cards[0].pageUrl, `cartas-${slug(cards[0].name)}`))
   }
   if (ids.length < need) {
     const main = await sharp(cards[0].data).jpeg({ quality: 90 }).toBuffer()
-    ids.push(await saveBuffer(payload, main, `Carta ${cards[0].name}`, credit, cards[0].pageUrl, `carta-${slug(cards[0].name)}`))
+    const text = cardText(cards[0], await loadColecoes(payload), cards[0].name)
+    ids.push(await saveBuffer(payload, main, text.alt, credit, cards[0].pageUrl, `carta-${slug(cards[0].name)}`))
   }
   return ids
 }
@@ -156,7 +159,9 @@ export const photoPatch = async (payload: Payload, post: any): Promise<Record<st
     if (slots > 0 && rankPages(pages).length) {
       const skipHashes = await hashesOf(payload, existing)
       const found = await findImages(pages, { max: slots, skipHashes, log: (m) => payload.logger.info(m) }).catch(() => [])
-      for (const f of found) ids.push(await saveFoundImage(payload, undefined, f, post.title))
+      // Alt: o que a página de origem diz da foto; sem isso, uma descrição que não repete o título do post
+      found.forEach((f, i) => (f.alt ||= `Foto de divulgação ${i + 1} (${f.siteName}) sobre ${post.title}`))
+      for (const f of found) ids.push(await saveFoundImage(payload, undefined, f, f.alt!))
     }
   }
   // 3) Cartas citadas no post (tags de Pokémon/deck e nomes "… ex" do título) completam o que faltar
@@ -184,7 +189,7 @@ const singleCards = async (payload: Payload, post: any, n: number) => {
     const card = await findCard(name).catch(() => null)
     if (!card || used.includes(card.pageUrl)) continue
     out.push(
-      await saveBuffer(payload, await sharp(card.data).webp({ quality: 90 }).toBuffer(), `Carta ${name}`, 'Divulgação/The Pokémon Company', card.pageUrl, `carta-${name}`, 'image/webp'),
+      await saveBuffer(payload, await sharp(card.data).webp({ quality: 90 }).toBuffer(), cardText(card, await loadColecoes(payload), name).alt, 'Divulgação/The Pokémon Company', card.pageUrl, `carta-${name}`, 'image/webp'),
     )
   }
   return out
