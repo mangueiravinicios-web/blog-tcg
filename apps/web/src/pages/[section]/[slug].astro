@@ -73,7 +73,7 @@ const ld = graph(article(site, post, words), organization(site), breadcrumbs(sit
   <article class="post" data-pagefind-meta={`categoria:${post.category.name}`}>
     <header class="post-header wrap">
       <Breadcrumbs items={crumbs.slice(0, 2)} />
-      <h1 class="post-title" data-pagefind-meta="title">{post.isRumor && <span class="rumor-flag">Rumor</span>}{post.title}</h1>
+      <h1 class="post-title" data-pagefind-meta="title">{post.isRumor && <><span class="rumor-flag">Rumor</span><span class="sr-only">: </span></>}{post.title}</h1>
       <p class="dek">{post.dek}</p>
       <div class="byline">
         <a class="byline-cat" href={categoryPath(post.category)} data-pagefind-filter="editoria">{post.category.name}</a>
