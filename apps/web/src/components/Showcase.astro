@@ -13,7 +13,9 @@ const ORDER: Record<string, string[]> = {
   competitivo: ['acessorio', 'baralho', 'booster'],
 }
 const kinds = ORDER[category] ?? []
-const pool = links.filter((l) => l.recommend && l.image && typeof l.price === 'number')
+// Preço conferido há mais de 14 dias sai da vitrine até ser reconferido (evita mostrar preço velho)
+const fresh = (d?: string | null) => Boolean(d) && Date.now() - new Date(d!).getTime() < 14 * 864e5
+const pool = links.filter((l) => l.recommend && l.image && typeof l.price === 'number' && fresh(l.checkedAt))
 const picks = kinds.map((k) => pool.find((l) => l.kind === k)).filter(Boolean) as AffiliateLink[]
 const checked = picks.map((p) => p.checkedAt).filter(Boolean).sort().pop()
 ---
