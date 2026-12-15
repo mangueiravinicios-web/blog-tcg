@@ -82,7 +82,6 @@ export const article = (site: SiteSettings, post: Post, wordCount: number) => {
     keywords: (post.tags ?? []).map((t) => t.name).join(', '),
     inLanguage: 'pt-BR',
     wordCount,
-    isAccessibleForFree: true,
     ...(post.sources?.length
       ? { citation: post.sources.map((s) => ({ '@type': 'CreativeWork', name: s.name, ...(s.url ? { url: s.url } : {}) })) }
       : {}),
