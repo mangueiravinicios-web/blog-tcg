@@ -81,6 +81,8 @@ export const article = (site: SiteSettings, post: Post, wordCount: number) => {
     articleSection: post.category.name,
     keywords: (post.tags ?? []).map((t) => t.name).join(', '),
     inLanguage: 'pt-BR',
+    // Sem isAccessibleForFree: o blog não tem paywall, e o Rich Results Test lê essa propriedade como "Conteúdo com paywall".
+    // FAQPage continua (faqPage) mesmo sem rich result no Google desde 05/2026: ajuda Bing e assistentes de IA.
     wordCount,
     ...(post.sources?.length
       ? { citation: post.sources.map((s) => ({ '@type': 'CreativeWork', name: s.name, ...(s.url ? { url: s.url } : {}) })) }
