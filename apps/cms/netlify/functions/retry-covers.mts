@@ -10,4 +10,4 @@ export default async () => {
   console.log('[retry-covers]', res.status, await res.text())
 }
 
-export const config: Config = { schedule: '*/30 * * * *' }
+export const config: Config = { schedule: '7 */2 * * *' }

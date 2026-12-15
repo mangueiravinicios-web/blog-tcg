@@ -248,7 +248,19 @@ export const handleUpdate = async (payload: Payload, update: any) => {
     if (text === '/start' || text === '/ajuda') {
       await tg('sendMessage', {
         chat_id: chatId,
-        text: 'Pronto! Vou te mandar aqui cada post que entrar em revisão, com botões para ver a prévia, publicar, agendar ou pedir ajuste. Às 20h mando o resumo do dia. /fila mostra o que está esperando.',
+        text: 'Pronto! Vou te mandar aqui cada post que entrar em revisão, com botões para ver a prévia, publicar, agendar ou pedir ajuste. Às 20h mando o resumo do dia. /fila mostra o que está esperando. O site atualiza uma vez por dia útil, às 18h; /publicarsite força a atualização agora (só para urgência).',
+      })
+      return
+    }
+    if (text === '/publicarsite') {
+      // Exceção ao build diário: notícia urgente ou correção crítica (custa 1 deploy, 15 créditos)
+      const { fireSiteBuild } = await import('./rebuild')
+      const r = await fireSiteBuild('Urgente (Telegram /publicarsite)')
+      await tg('sendMessage', {
+        chat_id: chatId,
+        text: r.ok
+          ? '🚨 Build urgente disparado: o site atualiza em ~2 min. (Exceção ao build diário — usa 15 créditos.)'
+          : 'Não consegui disparar o build (WEB_BUILD_HOOK_URL ausente ou erro).',
       })
       return
     }
@@ -332,7 +344,7 @@ export const sendWhatsAppText = async (payload: Payload, post: any) => {
     const url = `${base}/${cat?.slug ?? ''}/${post.slug}/?utm_source=whatsapp&utm_medium=canal&utm_campaign=post`
     const title = `${post.isRumor && !/^\s*\[?rumor/i.test(post.title) ? '[Rumor] ' : ''}${post.title}`
     const text = [`*${title}*`, '', post.dek, '', `👉 ${url}`].join('\n')
-    await tg('sendMessage', { chat_id: OWNER(), text: `📣 No ar: #${post.id}. Texto pronto para o canal do WhatsApp (copie a próxima mensagem):`, disable_web_page_preview: true })
+    await tg('sendMessage', { chat_id: OWNER(), text: `📣 Publicado: #${post.id}. Entra no site no build diário (18h, dias úteis) ou agora com /publicarsite. Poste no canal do WhatsApp depois disso (copie a próxima mensagem):`, disable_web_page_preview: true })
     await tg('sendMessage', { chat_id: OWNER(), text, disable_web_page_preview: true })
   } catch (err) {
     payload.logger.warn({ err, msg: '[telegram] não consegui mandar o texto do WhatsApp' })

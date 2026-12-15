@@ -13,7 +13,7 @@ export const pendingWork = async () => {
     const { rows } = await client.query(`select
       (select count(*) from blog.agent_inbox where status = 'pendente')::int as inbox,
       (select count(*) from blog._posts_v where latest and version_editorial_status = 'agendado' and version_scheduled_for <= now())::int as due,
-      (select count(*) from blog.posts p where p._status = 'published' and p.published_at > now() - interval '48 hours')::int as share`)
+      (select count(*) from blog.posts p where p._status = 'published' and p.published_at > now() - interval '30 hours' and not exists (select 1 from blog.social_shares s where s.post_id = p.id and s.status <> 'parcial'))::int as share`)
     return rows[0] as { inbox: number; due: number; share: number }
   } catch (err) {
     console.log('[tick] consulta ao banco falhou, chamando o painel mesmo assim:', (err as Error).message)

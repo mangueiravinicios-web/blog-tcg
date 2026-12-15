@@ -16,4 +16,4 @@ export default async () => {
   if (work && !work.inbox && !work.due) console.log('[tick] nada a fazer')
 }
 
-export const config: Config = { schedule: '*/5 * * * *' }
+export const config: Config = { schedule: '*/15 * * * *' }

@@ -1,5 +1,8 @@
 # Site "painel" na Netlify — Base directory: apps/cms (variáveis novas, como TELEGRAM_CHAT_ID, só valem depois de um novo deploy)
 [build]
+  # Economia de créditos (deploy de produção = 15): só builda pelo build hook (build diário/urgente)
+  # ou quando um commit na main muda este app. Outras branches e commits só de docs não buildam.
+  ignore = "[ -n \"$INCOMING_HOOK_TITLE\" ] && exit 1; [ \"$CACHED_COMMIT_REF\" = \"$COMMIT_REF\" ] && exit 1; [ \"$BRANCH\" != \"main\" ] && exit 0; git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ../../pnpm-lock.yaml ../../package.json"
   command = "pnpm payload migrate && pnpm build"
   publish = ".next"
 

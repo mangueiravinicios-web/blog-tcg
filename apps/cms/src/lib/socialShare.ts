@@ -7,7 +7,7 @@ const WEB = () => (process.env.WEB_PUBLIC_URL || 'http://localhost:4321').replac
 const CMS = () => (process.env.CMS_PUBLIC_URL || 'http://localhost:3001').replace(/\/$/, '')
 
 const MIN_AGE_MS = 5 * 60_000 // dá tempo do site ser reconstruído
-const MAX_AGE_MS = 6 * 3600_000 // nunca divulga post antigo ao ligar a integração
+const MAX_AGE_MS = 30 * 3600_000 // cobre a espera até o build diário das 18h; só envia quando a página já está no ar // nunca divulga post antigo ao ligar a integração
 const CLAIM_MS = 5 * 60 * 1000
 const MAX_ATTEMPTS = 3
 
@@ -55,7 +55,7 @@ const isLive = async (url: string) => {
 }
 
 /**
- * Envia ao Buffer os posts publicados há 5 min–6 h que ainda não foram divulgados.
+ * Envia ao Buffer os posts publicados há 5 min–30 h que ainda não foram divulgados.
  * Chamado a cada 10 min (função agendada da Netlify ou o próprio servidor).
  */
 export const shareDuePosts = async (payload: Payload) => {

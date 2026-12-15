@@ -15,4 +15,4 @@ export default async () => {
   console.log('[share-social]', res.status, await res.text())
 }
 
-export const config: Config = { schedule: '*/10 * * * *' }
+export const config: Config = { schedule: '*/20 * * * *' }
