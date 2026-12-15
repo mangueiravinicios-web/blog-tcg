@@ -8,6 +8,7 @@ const CMS = () => (process.env.CMS_PUBLIC_URL || 'http://localhost:3001').replac
 
 const MIN_AGE_MS = 5 * 60_000 // dá tempo do site ser reconstruído
 const MAX_AGE_MS = 48 * 3600_000 // nunca divulga post antigo ao ligar a integração
+const CLAIM_MS = 5 * 60 * 1000
 const MAX_ATTEMPTS = 3
 
 const SERVICES: BufferService[] = ['twitter', 'threads', 'instagram']
@@ -89,7 +90,9 @@ export const shareDuePosts = async (payload: Payload) => {
 
   const pending = posts.docs.filter((p) => {
     const s: any = byPost.get(String(p.id))
-    return !s || (s.status === 'parcial' && (s.attempts ?? 0) < MAX_ATTEMPTS)
+    // Nova tentativa só depois de 5 min, para duas rodadas simultâneas não enviarem o mesmo post.
+    const idle = s && now - new Date(s.updatedAt).getTime() > CLAIM_MS
+    return !s || (s.status === 'parcial' && (s.attempts ?? 0) < MAX_ATTEMPTS && idle)
   })
   if (!pending.length) return { shared: [] as string[] }
 
@@ -107,7 +110,15 @@ export const shareDuePosts = async (payload: Payload) => {
       payload.logger.info(`[redes] aguardando o site publicar: ${url}`)
       continue
     }
-    const prev: any = byPost.get(String(p.id))
+    let prev: any = byPost.get(String(p.id))
+    // Reserva o post ANTES de enviar: o índice único em post_id barra uma segunda rodada simultânea.
+    try {
+      if (prev) prev = await payload.update({ collection: 'social-shares', id: prev.id, data: { log: prev.log ?? '' }, overrideAccess: true })
+      else prev = await payload.create({ collection: 'social-shares', data: { title: p.title, post: p.id, status: 'parcial', attempts: 0, sentChannels: '', log: '' }, overrideAccess: true })
+    } catch {
+      payload.logger.info(`[redes] já em envio por outra rodada: ${p.title}`)
+      continue
+    }
     const done = new Set<string>((prev?.sentChannels ?? '').split(',').map((s: string) => s.trim()).filter(Boolean))
     const texts = textsFor(p)
     const mode = p.social?.mode === 'fila' ? 'addToQueue' : 'shareNow'
@@ -145,8 +156,7 @@ export const shareDuePosts = async (payload: Payload) => {
       sentChannels: [...done].join(', '),
       log: [`${stamp} (${mode === 'shareNow' ? 'agora' : 'fila'})`, ...lines, prev?.log ?? ''].join('\n').trim(),
     }
-    if (prev) await payload.update({ collection: 'social-shares', id: prev.id, data, overrideAccess: true })
-    else await payload.create({ collection: 'social-shares', data, overrideAccess: true })
+    await payload.update({ collection: 'social-shares', id: prev.id, data, overrideAccess: true })
     payload.logger.info(`[redes] ${p.title}: ${status} — ${lines.join(' | ')}`)
     if (complete) shared.push(p.title)
   }
