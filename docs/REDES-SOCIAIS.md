@@ -8,7 +8,7 @@ Cada post publicado vai sozinho para **X, Threads e Instagram** pelo Buffer, em 
    - **X:** título + destaque (ou linha fina) + link, até 280 (o link conta 23).
    - **Threads:** título + linha fina + destaque + link, até 500.
    - **Instagram:** título, linha fina, destaque, "Matéria completa no link da bio" e hashtags.
-2. Ao **publicar**, a cada 10 min o painel procura posts publicados há 5 min–48 h ainda não divulgados.
+2. Ao **publicar**, a cada 10 min o painel procura posts publicados há 5 min–6 h ainda não divulgados.
    Espera o site estar no ar e envia ao Buffer:
    - X e Threads com a imagem horizontal (foto de destaque ou capa automática);
    - Instagram com a **capa vertical 4:5** gerada em `/social/<editoria>/<slug>.png`.

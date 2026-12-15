@@ -457,6 +457,8 @@ export const importPost = async (
       imageWarning && `⚠ ${imageWarning}`,
       ...numberWarnings(input).map((w) => `⚠ ${w}`),
       setNotes.length && `Nomes de coleção trocados para o português: ${[...new Set(setNotes)].join('; ')}.`,
+      input.markdown && !input.content && Object.keys(cardTokens).length === cardMisses.length &&
+        `⚠ Post sem imagem de carta. Se o texto cita cartas, inclua 1 a 3 linhas [[carta: <nome em inglês ou SET NÚMERO>]].`,
       cardMisses.length && `⚠ Carta não encontrada para imagem: ${cardMisses.join(', ')} (use o nome em inglês ou "SET NÚMERO", ex.: MEG 77).`,
     ].filter(Boolean).join('\n\n') || undefined
 
