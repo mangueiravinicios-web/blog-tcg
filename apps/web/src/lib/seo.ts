@@ -115,16 +115,22 @@ export const graph = (...nodes: (object | null | undefined)[]) =>
 
 /** Product + AggregateOffer a partir das caixas de preço do post (tabela de preços / onde comprar), em BRL. */
 export const productFromPrices = (site: SiteSettings, post: Post) => {
+  // Product só em post de UM produto com caixa "Onde comprar" de preços reais em BRL e data da pesquisa.
+  // Fora: competitivo (tabela de várias cartas de decks), caixas sem data e pesquisas com mais de 90 dias.
+  // Sem aggregateRating/review: só entram se um dia houver avaliações reais de leitores.
+  if (post.category?.slug === 'competitivo') return null
   const blocks: any[] = []
   const walk = (n: any) => {
-    if (n?.type === 'block' && ['priceTable', 'whereToBuy'].includes(n.fields?.blockType)) blocks.push(n.fields)
+    if (n?.type === 'block' && n.fields?.blockType === 'priceTable') blocks.push(n.fields)
     for (const c of n?.children ?? []) walk(c)
   }
   walk(post.content?.root)
-  const offers = blocks.flatMap((b) => (b.blockType === 'priceTable' ? b.offers ?? [] : b.items ?? []))
+  const fresh = blocks.filter((b) => b.surveyDate && Date.now() - new Date(b.surveyDate).getTime() < 90 * 864e5)
+  if (fresh.length !== 1) return null
+  const offers = fresh[0].offers ?? []
   const prices = offers.filter((o: any) => typeof o.price === 'number' && o.price > 0 && o.availability !== 'esgotado').map((o: any) => o.price)
   if (!prices.length) return null
-  const name = blocks.find((b) => b.product)?.product || post.title
+  const name = fresh[0].product || post.title
   const img = post.heroImage
   return {
     '@type': 'Product',
