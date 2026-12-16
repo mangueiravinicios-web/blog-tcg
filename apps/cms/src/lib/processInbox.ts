@@ -12,7 +12,7 @@ export const processInbox = async (payload: Payload) => {
     collection: 'agent-inbox',
     where: { status: { equals: 'pendente' } },
     sort: 'createdAt',
-    limit: 10,
+    limit: 50,
     depth: 0,
     overrideAccess: true,
   })
@@ -29,9 +29,18 @@ export const processInbox = async (payload: Payload) => {
   if (!agent) throw new Error(`Usuário do agente não encontrado: ${AGENT_EMAIL}`)
   const req = await createLocalReq({ user: { ...agent, collection: 'users' } as any }, payload)
 
+  // Mesmo rascunho enviado várias vezes (mesmo externalId ou mesma pauta): importa só o mais recente
+  const keyOf = (item: any) => String(item.markdown ?? '').match(/^externalId:\s*"?([^"\n]+)"?/m)?.[1] ?? (item.lead ? `lead-${item.lead}` : `id-${item.id}`)
+  const latest = new Map<string, number>()
+  for (const item of pending.docs as any[]) latest.set(keyOf(item), item.id)
+
   let imported = 0
   let errors = 0
   for (const item of pending.docs as any[]) {
+    if (latest.get(keyOf(item)) !== item.id) {
+      await payload.update({ collection: 'agent-inbox', id: item.id, overrideAccess: true, data: { status: 'erro', result: 'Duplicado: o mesmo rascunho foi enviado de novo; só o envio mais recente foi importado.' } as any })
+      continue
+    }
     const out = await submitDraft(payload, req, { markdown: String(item.markdown ?? ''), leadId: item.lead ?? null })
     await payload.update({
       collection: 'agent-inbox',

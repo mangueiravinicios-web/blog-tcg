@@ -154,6 +154,8 @@ const notifyTelegram: CollectionAfterChangeHook = async ({ doc, previousDoc, ope
   const entered = operation === 'create' || previousDoc?.editorialStatus !== 'revisao'
   const agentUpdate = hasRole(req, 'agent') && operation === 'update'
   if (!entered && !agentUpdate) return doc
+  // Agente reenviando o mesmo post em sequência: um aviso de "atualizado" a cada 30 min no máximo
+  if (!entered && previousDoc?.updatedAt && Date.now() - new Date(previousDoc.updatedAt).getTime() < 30 * 60_000) return doc
   await notifyReview(req.payload, doc, context?.reviewPublished ? 'revisao-publicado' : entered ? 'novo' : 'atualizado')
   return doc
 }
