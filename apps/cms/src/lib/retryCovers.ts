@@ -92,6 +92,15 @@ const saveBuffer = async (payload: Payload, data: Buffer, alt: string, credit: s
   return doc.id
 }
 
+/** Post do Pokémon TCG Pocket: título, tags ou legendas falam do Pocket. Nunca recebe carta física. */
+const isPocket = async (payload: Payload, post: any) => {
+  if (/pocket/i.test(post.title ?? '') || /TCG Pocket|pocket\.limitlesstcg/i.test(JSON.stringify(post.content ?? {}))) return true
+  const ids = (post.tags ?? []).map(id).filter(Boolean)
+  if (!ids.length) return false
+  const { docs } = await payload.find({ collection: 'tags', where: { id: { in: ids } }, depth: 0, limit: 20, overrideAccess: true })
+  return docs.some((t: any) => /pocket/i.test(String(t.name ?? '')))
+}
+
 /**
  * Meta e torneio: as fotos são as cartas principais.
  * Capa = até 3 cartas lado a lado; no texto = a carta principal sozinha.
@@ -150,8 +159,10 @@ export const photoPatch = async (payload: Payload, post: any): Promise<Record<st
     payload.logger.warn({ err, msg: `[imagem] ${msg}: ${post.title}` })
     return [] as (string | number)[]
   }
+  // Pocket: as cartas da busca automática são do TCG físico, então não entram
+  const pocket = await isPocket(payload, post)
   // 1) Meta/torneio sem foto: capa com as cartas principais + a principal no texto
-  if (CARD_FORMATS.includes(post.format) && existing.length === 0) ids.push(...(await cardPhotos(payload, post, 2, false).catch(warn('cartas falharam'))))
+  if (!pocket && CARD_FORMATS.includes(post.format) && existing.length === 0) ids.push(...(await cardPhotos(payload, post, 2, false).catch(warn('cartas falharam'))))
   // 2) Fotos do produto nas páginas citadas (oficiais primeiro), sem repetir a mesma foto
   if (need() > 0 && !CARD_FORMATS.includes(post.format)) {
     const pages = pagesFromPost(post)
@@ -165,7 +176,7 @@ export const photoPatch = async (payload: Payload, post: any): Promise<Record<st
     }
   }
   // 3) Cartas citadas no post (tags de Pokémon/deck e nomes "… ex" do título) completam o que faltar
-  if (need() > 0) ids.push(...(await singleCards(payload, post, need()).catch(warn('cartas avulsas falharam'))))
+  if (need() > 0 && !pocket) ids.push(...(await singleCards(payload, post, need()).catch(warn('cartas avulsas falharam'))))
   if (!ids.length) return null
   const patch: Record<string, unknown> = {}
   const forBody = [...ids]

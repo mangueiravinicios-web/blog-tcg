@@ -1,9 +1,8 @@
 import { autoHeroImage } from './officialImage'
-import { tokenizeCards } from './cardTokens'
-import { cardText } from './cardImages'
+import { tokenizeImages } from './imageTokens'
+import { MAX_BODY_IMAGES, placeBodyImages, resolveBodyImages, resolveImage } from './bodyImages'
 import { metaDescription } from './metaDescription'
 import type { Payload, PayloadRequest } from 'payload'
-import { findCard } from './cardImages'
 import { loadColecoes, localizeSetNames } from './colecoes'
 import { convertMarkdownToLexical, editorConfigFactory } from '@payloadcms/richtext-lexical'
 import { createHash } from 'crypto'
@@ -75,7 +74,7 @@ export type HeroImageInput = { url: string; alt: string; credit?: string; credit
 
 export type ImportResult =
   | { ok: true; id: string | number; slug: string; status: 'created' | 'updated' | 'duplicate'; adminUrl: string; imageWarning?: string; notice?: string }
-  | { ok: false; error: string; input?: string }
+  | { ok: false; error: string; input?: string; retryLater?: boolean }
 
 const FORMATS = new Set<string>(POST_FORMATS.map((f) => f.value))
 
@@ -138,23 +137,18 @@ export const COVER_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 export const COVER_MAX = 5 * 1024 * 1024
 
 const uploadImage = async (payload: Payload, req: PayloadRequest, img: HeroImageInput) => {
-  if (!/^https?:\/\//i.test(img.url)) throw new Error('o link da imagem precisa começar com http:// ou https://')
-  const res = await fetch(img.url, {
-    headers: { 'User-Agent': IMAGE_UA, Accept: 'image/*' },
-    redirect: 'follow',
-    signal: AbortSignal.timeout(20_000),
+  // Mesmo link já baixado antes: reaproveita a mídia (não duplica na biblioteca)
+  const r = await resolveImage(payload, req, { kind: 'url', url: img.url, caption: img.alt, credit: img.credit, creditUrl: img.creditUrl }, []).catch((e: Error) => {
+    throw new Error(`não consegui usar a imagem (${e.message})`)
   })
-  if (!res.ok) throw new Error(`não consegui baixar a imagem (HTTP ${res.status})`)
-  const type = (res.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase()
-  if (!COVER_TYPES.includes(type)) throw new Error(`o link não é JPG, PNG ou WebP (${type || 'tipo desconhecido'})`)
-  const declared = Number(res.headers.get('content-length') ?? 0)
-  if (declared > COVER_MAX) throw new Error('imagem maior que 5 MB')
-  const data = Buffer.from(await res.arrayBuffer())
-  if (data.length > COVER_MAX) throw new Error('imagem maior que 5 MB')
-  const ext = type === 'image/jpeg' ? 'jpg' : type.split('/')[1]
-  const name = `${toSlug(img.alt) ?? 'imagem'}-${Date.now().toString(36)}.${ext}`
-  return saveCoverMedia(payload, req, { data, mimetype: type, name, alt: img.alt, credit: img.credit, creditUrl: img.creditUrl })
+  return r.mediaId
 }
+
+/** Post do Pokémon TCG Pocket (nunca recebe imagem de carta física). */
+export const isPocketPost = (input: { title?: string; tags?: (string | { name: string })[]; markdown?: string }) =>
+  /pocket/i.test(input.title ?? '') ||
+  (input.tags ?? []).some((t) => /pocket/i.test(typeof t === 'string' ? t : t?.name ?? '')) ||
+  /\[\[\s*carta-pocket\s*:/i.test(input.markdown ?? '')
 
 /** Junta heroImageUrl (atalho) e heroImage (uma ou várias), na ordem de preferência. */
 export const coverCandidates = (input: ImportInput): HeroImageInput[] => {
@@ -305,6 +299,8 @@ export const importPost = async (
     skipCover?: boolean
     /** Post que este envio atualiza (o rascunho ligado à pauta). Sem isso, procura pelo externalId. */
     postId?: string | number
+    /** Hora-limite (ms) para baixar as imagens do corpo; o que faltar volta como retryLater, sem gravar o post */
+    deadline?: number
   } = {},
 ): Promise<ImportResult> => {
   const error = validateImport(input)
@@ -376,42 +372,26 @@ export const importPost = async (
   }
 
   let content: any = input.content
-  const cardTokens: Record<string, string> = {}
-  if (!content && input.markdown) {
-    // Cartas no texto: linha "[[carta: Mega Lucario ex]]" ou "[[carta: MEG 77]]" vira a imagem da carta
-    const { md, tokens } = tokenizeCards(input.markdown)
-    Object.assign(cardTokens, tokens)
+  // Imagens no texto, todas no mesmo envio: [[carta: …]], [[carta-pocket: …]], [[imagem: …]] e ![legenda](link)
+  const tokenized = !content && input.markdown ? tokenizeImages(input.markdown) : null
+  const imageTokens = tokenized?.tokens ?? {}
+  const imageCount = Object.keys(imageTokens).length
+  if (imageCount > MAX_BODY_IMAGES) {
+    return { ok: false, error: `O texto tem ${imageCount} imagens; o limite é ${MAX_BODY_IMAGES} por post.`, input: input.title }
+  }
+  const bodyImages = await resolveBodyImages(payload, req, imageTokens, colecoes, { deadline: opts.deadline })
+  if (bodyImages.pending.length) {
+    // Prazo acabou: o post não é gravado agora (nada de aviso pela metade). O que baixou fica salvo e não baixa de novo.
+    const done = imageCount - bodyImages.pending.length
+    return { ok: false, retryLater: true, error: `Baixando imagens: ${done} de ${imageCount}. O post entra quando todas estiverem prontas.`, input: input.title }
+  }
+  if (tokenized) {
     const editorConfig = await editorConfigFactory.fromEditor({ config: payload.config, editor: richTextEditor })
-    content = convertMarkdownToLexical({ editorConfig, markdown: tablesToLists(md) })
+    content = convertMarkdownToLexical({ editorConfig, markdown: tablesToLists(tokenized.md) })
+    content = placeBodyImages(content, bodyImages.images)
   }
-  const cardMisses: string[] = []
-  if (content && Object.keys(cardTokens).length) {
-    const children: any[] = []
-    for (const node of content.root?.children ?? []) {
-      const text = node?.type === 'paragraph' ? (node.children ?? []).map((c: any) => c.text ?? '').join('').trim() : ''
-      const name = cardTokens[text]
-      if (!name) {
-        children.push(node)
-        continue
-      }
-      const card = await findCard(name).catch(() => null)
-      if (!card) {
-        cardMisses.push(name)
-        continue
-      }
-      const cardInfo = cardText(card, colecoes, name)
-      const media = await payload.create({
-        collection: 'media',
-        data: { alt: cardInfo.alt, credit: 'Divulgação/The Pokémon Company', creditUrl: card.pageUrl },
-        file: { data: card.data, mimetype: 'image/png', name: `carta-${name.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36)}.png`, size: card.data.length },
-        overrideAccess: true,
-        req,
-      })
-      // Legenda no próprio nó (fields.caption): a figcaption mostra o nome e o crédito fica ao lado
-      children.push({ type: 'upload', version: 3, format: '', id: Math.random().toString(16).slice(2, 14) + Date.now().toString(16), fields: { caption: cardInfo.caption }, relationTo: 'media', value: media.id })
-    }
-    content = { ...content, root: { ...content.root, children } }
-  }
+  const imageMisses = bodyImages.misses.map((m) => `${m.label} (${m.error})`)
+  const firstBodyImage = Object.keys(imageTokens).map((t) => bodyImages.images[t]).find(Boolean)
 
   const blocks: Record<string, any> = {}
   if (input.priceTable?.offers?.length) {
@@ -439,7 +419,10 @@ export const importPost = async (
   let heroImage: string | number | undefined
   let imageWarning: string | undefined
   const hasNewImage = coverCandidates(input).length > 0 || Boolean(input.imagePage)
-  if (!opts.skipCover) {
+  // Sem link de capa: meta, torneio e posts do Pocket usam a 1ª imagem do texto (em vez de buscar outra)
+  const coverFromBody = !hasNewImage && firstBodyImage && (['meta', 'torneio'].includes(input.format ?? '') || isPocketPost(input))
+  if (!opts.skipCover && coverFromBody && (!existing || !existing.heroImage)) heroImage = firstBodyImage.mediaId
+  if (!opts.skipCover && heroImage === undefined) {
     if (!existing || hasNewImage || !existing.heroImage) {
       const cover = await resolveCover(payload, req, input)
       heroImage = cover.heroImage
@@ -457,9 +440,10 @@ export const importPost = async (
       imageWarning && `⚠ ${imageWarning}`,
       ...numberWarnings(input).map((w) => `⚠ ${w}`),
       setNotes.length && `Nomes de coleção trocados para o português: ${[...new Set(setNotes)].join('; ')}.`,
-      input.markdown && !input.content && Object.keys(cardTokens).length === cardMisses.length &&
-        `⚠ Post sem imagem de carta. Se o texto cita cartas, inclua 1 a 3 linhas [[carta: <nome em inglês ou SET NÚMERO>]].`,
-      cardMisses.length && `⚠ Carta não encontrada para imagem: ${cardMisses.join(', ')} (use o nome em inglês ou "SET NÚMERO", ex.: MEG 77).`,
+      input.markdown && !input.content && imageCount === bodyImages.misses.length &&
+        `⚠ Post sem imagem no texto. Se o texto cita cartas, inclua linhas [[carta: <nome em inglês ou SET NÚMERO>]] ou [[carta-pocket: SET NÚMERO]].`,
+      imageMisses.length && `⚠ Imagens que não entraram (${imageMisses.length} de ${imageCount}): ${imageMisses.join('; ')}.`,
+      tokenized?.invalid.length && `⚠ Linhas de imagem com formato errado, tiradas do texto: ${tokenized.invalid.join(' | ')}`,
     ].filter(Boolean).join('\n\n') || undefined
 
   const data = {

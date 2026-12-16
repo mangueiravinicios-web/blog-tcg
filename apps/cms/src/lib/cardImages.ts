@@ -13,7 +13,7 @@ export const TARGET_IMAGES = 3
 /** Tipos de tag que nomeiam uma carta (o deck leva o nome da carta principal). */
 export const CARD_TAG_KINDS = ['deck', 'pokemon']
 
-export type CardImage = { name: string; data: Buffer; pageUrl: string; label?: string; realName?: string; set?: string; num?: number }
+export type CardImage = { name: string; data: Buffer; pageUrl: string; label?: string; realName?: string; set?: string; num?: number | string }
 
 /**
  * Nome da carta como a Limitless publica (página PT quando a imagem é a impressão brasileira, senão EN),
@@ -44,8 +44,9 @@ const LIMITLESS = 'https://limitlesstcg.com'
 const CDN = 'https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpci'
 
 /** Baixa a imagem da carta, de preferência a impressão brasileira (PT), senão a em inglês. */
-const limitlessImage = async (set: string, num: number) => {
-  const n = String(num).padStart(3, '0')
+const limitlessImage = async (set: string, num: number | string) => {
+  // Número com letras (TG17, GG05) vai como está; só número ganha zeros à esquerda
+  const n = /^\d+$/.test(String(num)) ? String(num).padStart(3, '0') : String(num).toUpperCase()
   for (const lang of ['PT', 'EN']) {
     const url = `${CDN}/${set}/${set}_${n}_R_${lang}_LG.png`
     const res = await get(url).catch(() => null)
@@ -63,19 +64,20 @@ const limitlessImage = async (set: string, num: number) => {
  * reserva: Pokémon TCG API. `pick` escolhe qual das impressões encontradas (0 = mais recente).
  */
 export const findCard = async (name: string, pick = 0): Promise<CardImage | null> => {
-  const ref = name.trim().match(/^([A-Z0-9]{2,4})[\s#-]+(\d{1,3})$/i)
-  let refs: { set: string; num: number }[] = []
-  if (ref) refs = [{ set: ref[1].toUpperCase(), num: Number(ref[2]) }]
+  // "MEG 77", "MEG #077", "ASR TG17" (Trainer Gallery), "CRZ GG05" (Galarian Gallery)
+  const ref = name.trim().match(/^([A-Z0-9]{2,4})[\s#-]+((?:[A-Z]{1,2})?\d{1,3})$/i)
+  let refs: { set: string; num: number | string }[] = []
+  if (ref) refs = [{ set: ref[1].toUpperCase(), num: /^\d+$/.test(ref[2]) ? Number(ref[2]) : ref[2].toUpperCase() }]
   else {
     const res = await get(`${LIMITLESS}/cards?q=${encodeURIComponent(name.replace(/"/g, ''))}`).catch(() => null)
     if (res?.ok) {
       const html = await res.text()
       const seen = new Set<string>()
-      for (const m of html.matchAll(/\/cards\/([A-Z0-9]{2,4})\/(\d{1,3})["'?]/g)) {
+      for (const m of html.matchAll(/\/cards\/([A-Z0-9]{2,4})\/((?:[A-Z]{1,2})?\d{1,3})["'?]/g)) {
         const k = `${m[1]}/${m[2]}`
         if (seen.has(k)) continue
         seen.add(k)
-        refs.push({ set: m[1], num: Number(m[2]) })
+        refs.push({ set: m[1], num: /^\d+$/.test(m[2]) ? Number(m[2]) : m[2] })
       }
       // promos e energias por último
       refs.sort((a, b) => Number(/P$|E$/.test(a.set)) - Number(/P$|E$/.test(b.set)))
@@ -152,3 +154,18 @@ export const cardText = (card: CardImage, colecoes: { code: string; name_pt: str
     caption: `${name}${where ? ` · ${where}` : ''}`,
   }
 }
+
+const POCKET_CDN = 'https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/pocket'
+const POCKET_SITE = 'https://pocket.limitlesstcg.com/cards'
+
+/** Página da carta do Pocket na Limitless (crédito e nome em inglês). */
+export const pocketPageUrl = (set: string, num: string | number) => `${POCKET_SITE}/${set}/${Number(num)}`
+
+/** Links da imagem da carta do Pocket na Limitless, do maior para o menor. */
+export const pocketImageUrls = (set: string, num: string | number) => {
+  const n = String(Number(num)).padStart(3, '0')
+  return ['LG', 'SM'].map((size) => `${POCKET_CDN}/${set}/${set}_${n}_EN_${size}.webp`)
+}
+
+/** Nome da carta do Pocket como a Limitless publica (inglês). Sem nome confirmado, undefined. */
+export const pocketCardName = (set: string, num: string | number) => limitlessCardName(pocketPageUrl(set, num))

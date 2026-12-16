@@ -103,7 +103,21 @@ A busca roda de novo quando o post é aprovado sem imagem. Se nada servir, o pos
 
 **Meta de 3 fotos por post.** Fotos de produto das páginas citadas (até 2) e, para completar, imagens de cartas: tags do tipo Pokémon/Deck e nomes "… ex" do título. As cartas vêm da Limitless (scan oficial em alta, a impressão em português quando existe) e, na falta, da Pokémon TCG API. Isso vale também para posts já publicados nos últimos 7 dias.
 
-**Carta no meio do texto.** Uma linha sozinha `[[carta: Mega Lucario ex]]` ou `[[carta: MEG 77]]` (código da coleção + número) vira a imagem da carta naquele ponto. Use o nome em inglês da carta; com a referência exata, sai a impressão certa. Carta não encontrada vira aviso nas notas do revisor.
+**Imagens no texto, todas no mesmo envio.** Cada linha sozinha abaixo vira uma imagem naquele ponto do texto. Pode pôr quantas precisar (até 150 por post): o post entra uma vez só, já com todas, e o Telegram avisa uma vez.
+
+```
+[[carta: MEG 77]]                                   carta do TCG físico (código + número, ou o nome em inglês)
+[[carta: ASR TG17]]                                 número com letras (Trainer Gallery etc.)
+[[carta-pocket: B1 102]]                            carta do Pokémon TCG Pocket (imagem da Limitless)
+[[carta-pocket: B1 102 | Mega Altaria ex]]          com o nome da carta para o texto alternativo e a legenda
+[[carta-pocket: B2 116 | Lugia ex | https://…/116.jpg]]  coleção que a Limitless ainda não tem: link da imagem
+[[imagem: https://…/foto.jpg | legenda | crédito | link do crédito]]  qualquer imagem por link (JPG, PNG ou WebP, até 5 MB)
+![legenda](https://…/foto.jpg "crédito")            o mesmo, em markdown padrão
+```
+
+Com a referência exata (`SET NÚMERO`), sai a impressão certa. Carta do Pocket nunca usa `[[carta: …]]`, que é do TCG físico. A mesma imagem pedida de novo (outro envio, outra rodada) é reaproveitada da Biblioteca de mídia, sem duplicar. Imagem que não baixou entra como aviso nas notas do revisor, e linha com formato errado sai do texto com aviso. Em post de meta, torneio ou do Pocket sem `heroImageUrl`, a primeira imagem do texto vira a capa. Post do Pocket nunca recebe carta do TCG físico pela busca automática.
+
+Na Caixa do Duet, post com muitas imagens pode levar mais de uma rodada (a cada 15 minutos): enquanto baixa, o envio fica "pendente" com o progresso em "Resultado" ("Baixando imagens: 40 de 90"), e o post só é criado ou atualizado quando todas estiverem prontas. Não reenvie nesse meio tempo.
 
 **Nomes de coleção.** A tabela `blog.colecoes` tem o nome oficial em inglês e em português de cada coleção (atualizada todo dia pela Limitless; correções à mão ficam com `source = 'manual'`). Consulte com `select code, name_en, name_pt from blog.colecoes order by release_date desc nulls first;`. Mesmo que o texto venha com o nome em inglês, a importação troca pelo nome brasileiro: no título e na linha fina só o nome em português; no texto, a 1ª menção fica "Reinado Delta (Delta Reign)".
 
