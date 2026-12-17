@@ -60,3 +60,14 @@ test('legenda reconstruída do alt gravado', () => {
   assert.equal(captionFromAlt(t.alt), t.caption)
   assert.equal(captionFromAlt('Carta Mega Lucario ex, da coleção Megaevolução, nº 77'), 'Mega Lucario ex · Megaevolução, nº 77')
 })
+
+test('quebra de linha do Windows e linha de carta colada no parágrafo viram imagens', () => {
+  const md = 'Texto sobre a coleção.\r\n[[carta: MEG 77]]\r\n[[carta: Mega Lucario ex]]\r\n[[carta-pocket: B1 102 | Mega Altaria ex]]\r\nDepois.'
+  const { md: out, tokens, invalid } = tokenizeImages(md)
+  assert.equal(Object.keys(tokens).length, 3)
+  assert.deepEqual(invalid, [])
+  assert.ok(!out.includes('\r'))
+  assert.ok(!out.includes('[[carta'))
+  // cada marcador em parágrafo próprio, separado do texto
+  assert.equal(out, 'Texto sobre a coleção.\n\nIMGTOKEN1X\n\nIMGTOKEN2X\n\nIMGTOKEN3X\n\nDepois.')
+})

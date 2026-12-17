@@ -6,7 +6,8 @@ import type { ImportInput } from './importPost'
  * (title, dek, category, format, tags, sources, priceTable…); o corpo é o markdown.
  */
 export const parseMarkdownFile = (raw: string): ImportInput => {
-  const { data, content } = matter(raw)
+  // Quebra de linha do Windows (\r\n) vira \n: senão o \r gruda no texto e as linhas de imagem não são reconhecidas
+  const { data, content } = matter(raw.replace(/\r\n?/g, '\n'))
   // Datas só com dia viram meio-dia UTC, para não "voltar um dia" no fuso de Brasília
   const toISO = (v: unknown) => {
     if (v instanceof Date) return v.toISOString().endsWith('T00:00:00.000Z') ? v.toISOString().replace('T00:00:00.000Z', 'T12:00:00.000Z') : v.toISOString()

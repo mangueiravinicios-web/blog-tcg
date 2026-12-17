@@ -305,6 +305,8 @@ export const importPost = async (
 ): Promise<ImportResult> => {
   const error = validateImport(input)
   if (error) return { ok: false, error, input: input?.title }
+  // Quebra de linha do Windows (\r\n): o \r grudava no texto e escondia as linhas [[carta]] (post virava CARTATOKEN)
+  if (typeof input.markdown === 'string') input.markdown = input.markdown.replace(/\r\n?/g, '\n')
 
   const externalId =
     input.externalId ?? createHash('sha256').update(`${input.title}|${input.sources?.[0]?.url ?? ''}`).digest('hex').slice(0, 24)

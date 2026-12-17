@@ -59,7 +59,7 @@ export function tokenizeImages(markdown: string): { md: string; tokens: Record<s
   let n = 0
   let inFence = false
   const out: string[] = []
-  for (const line of markdown.split('\n')) {
+  for (const line of markdown.replace(/\r\n?/g, '\n').split('\n')) {
     if (/^\s*(```|~~~)/.test(line)) inFence = !inFence
     if (inFence) {
       out.push(line)
