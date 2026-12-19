@@ -420,17 +420,23 @@ export const importPost = async (
     const names = [...new Set(Object.values(cardTokens))]
     const found = await pool(names, 6, (n) => findCard(n).catch(() => null))
     const byName = new Map<string, any>()
+    // Nomes diferentes que caem na mesma carta (ex.: "Garchomp ex" e "Garchomp ex 111") usam UMA imagem só
+    const byPage = new Map<string, Promise<any>>()
     await pool(names.map((n, k) => [n, found[k]] as const), 4, async ([name, card]) => {
       if (!card) return
       const cardInfo = cardText(card, colecoes, name)
+      if (!byPage.has(card.pageUrl)) byPage.set(card.pageUrl, (async () => {
       const existing = await payload.find({ collection: 'media', where: { creditUrl: { equals: card.pageUrl } }, limit: 1, depth: 0, overrideAccess: true })
       const media = existing.docs[0] ?? await payload.create({
         collection: 'media',
         data: { alt: cardInfo.alt, credit: 'Divulgação/The Pokémon Company', creditUrl: card.pageUrl },
-        file: { data: card.data, mimetype: 'image/png', name: `carta-${name.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36)}.png`, size: card.data.length },
+        file: { data: card.data, mimetype: 'image/png', name: `carta-${name.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}.png`, size: card.data.length },
         overrideAccess: true,
         req,
       })
+      return media
+      })())
+      const media = await byPage.get(card.pageUrl)
       byName.set(name, { media, cardInfo })
     })
     const children: any[] = []
