@@ -408,6 +408,31 @@ export const importPost = async (
       }
       flush()
     }
+    // Cartas em paralelo (busca/download) e imagem já guardada reaproveitada: post com 20+ cartas não estoura o tempo
+    const pool = async <T, R>(items: T[], n: number, fn: (t: T) => Promise<R>): Promise<R[]> => {
+      const out: R[] = new Array(items.length)
+      let i = 0
+      await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
+        while (i < items.length) { const k = i++; out[k] = await fn(items[k]) }
+      }))
+      return out
+    }
+    const names = [...new Set(Object.values(cardTokens))]
+    const found = await pool(names, 6, (n) => findCard(n).catch(() => null))
+    const byName = new Map<string, any>()
+    await pool(names.map((n, k) => [n, found[k]] as const), 4, async ([name, card]) => {
+      if (!card) return
+      const cardInfo = cardText(card, colecoes, name)
+      const existing = await payload.find({ collection: 'media', where: { creditUrl: { equals: card.pageUrl } }, limit: 1, depth: 0, overrideAccess: true })
+      const media = existing.docs[0] ?? await payload.create({
+        collection: 'media',
+        data: { alt: cardInfo.alt, credit: 'Divulgação/The Pokémon Company', creditUrl: card.pageUrl },
+        file: { data: card.data, mimetype: 'image/png', name: `carta-${name.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36)}.png`, size: card.data.length },
+        overrideAccess: true,
+        req,
+      })
+      byName.set(name, { media, cardInfo })
+    })
     const children: any[] = []
     for (const node of split) {
       const text = node?.type === 'paragraph' ? (node.children ?? []).map((c: any) => c.text ?? '').join('').trim() : ''
@@ -416,21 +441,13 @@ export const importPost = async (
         children.push(node)
         continue
       }
-      const card = await findCard(name).catch(() => null)
-      if (!card) {
-        cardMisses.push(name)
+      const hit = byName.get(name)
+      if (!hit) {
+        if (!cardMisses.includes(name)) cardMisses.push(name)
         continue
       }
-      const cardInfo = cardText(card, colecoes, name)
-      const media = await payload.create({
-        collection: 'media',
-        data: { alt: cardInfo.alt, credit: 'Divulgação/The Pokémon Company', creditUrl: card.pageUrl },
-        file: { data: card.data, mimetype: 'image/png', name: `carta-${name.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36)}.png`, size: card.data.length },
-        overrideAccess: true,
-        req,
-      })
       // Legenda no próprio nó (fields.caption): a figcaption mostra o nome e o crédito fica ao lado
-      children.push({ type: 'upload', version: 3, format: '', id: Math.random().toString(16).slice(2, 14) + Date.now().toString(16), fields: { caption: cardInfo.caption }, relationTo: 'media', value: media.id })
+      children.push({ type: 'upload', version: 3, format: '', id: Math.random().toString(16).slice(2, 14) + Date.now().toString(16), fields: { caption: hit.cardInfo.caption }, relationTo: 'media', value: hit.media.id })
     }
     content = { ...content, root: { ...content.root, children } }
   }
