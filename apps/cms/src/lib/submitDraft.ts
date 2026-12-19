@@ -12,11 +12,13 @@ export type DraftSubmission = {
   imageUrl?: string
   imageAlt?: string
   imageCredit?: string
+  /** Hora-limite (ms) para baixar as imagens do texto (a Caixa usa o tempo da rodada). Sem isso, espera todas. */
+  deadline?: number
 }
 
 export type DraftOutcome =
   | { ok: true; status: 'created' | 'updated' | 'duplicate'; id: string | number; title: string; imageWarning?: string; notice?: string }
-  | { ok: false; error: string }
+  | { ok: false; error: string; retryLater?: boolean }
 
 /**
  * Caminho único para um rascunho de agente (/colar e Caixa do Duet):
@@ -47,8 +49,9 @@ export const submitDraft = async (payload: Payload, req: PayloadRequest, sub: Dr
     }
     const postId = lead?.post ? (typeof lead.post === 'object' ? lead.post.id : lead.post) : undefined
 
-    const res = await importPost(payload, req, input, 'agente', { skipCover: Boolean(photo), postId })
-    if (!res.ok) return { ok: false, error: res.error }
+    // Sem prazo (o /colar responde em streaming e espera todas as imagens); a Caixa passa o prazo da rodada
+    const res = await importPost(payload, req, input, 'agente', { skipCover: Boolean(photo), postId, deadline: sub.deadline })
+    if (!res.ok) return { ok: false, error: res.error, retryLater: res.retryLater }
 
     if (photo && res.status !== 'duplicate') {
       const mediaId = await saveCoverMedia(payload, req, {
@@ -74,7 +77,7 @@ export const submitDraft = async (payload: Payload, req: PayloadRequest, sub: Dr
 }
 
 export const outcomeText = (o: DraftOutcome) => {
-  if (!o.ok) return `Erro: ${o.error}`
+  if (!o.ok) return o.retryLater ? o.error : `Erro: ${o.error}`
   const head = o.status === 'created' ? 'Rascunho criado' : o.status === 'updated' ? 'Rascunho atualizado' : 'Nada alterado'
   return [`${head} (post ${o.id}).`, o.notice, o.imageWarning].filter(Boolean).join(' ')
 }
