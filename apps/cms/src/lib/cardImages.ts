@@ -67,7 +67,10 @@ export const findCard = async (name: string, pick = 0): Promise<CardImage | null
   let refs: { set: string; num: number }[] = []
   if (ref) refs = [{ set: ref[1].toUpperCase(), num: Number(ref[2]) }]
   else {
-    const res = await get(`${LIMITLESS}/cards?q=${encodeURIComponent(name.replace(/"/g, ''))}`).catch(() => null)
+    // "Mega Gengar ex 056/094" ou "Mega Gengar ex 56": busca pelo nome e prefere a carta com esse número
+    const withNum = name.trim().match(/^(.+?)\s+#?(\d{1,3})(?:\/\d{1,3})?$/)
+    const query = withNum ? withNum[1] : name
+    const res = await get(`${LIMITLESS}/cards?q=${encodeURIComponent(query.replace(/"/g, ''))}`).catch(() => null)
     if (res?.ok) {
       const html = await res.text()
       const seen = new Set<string>()
@@ -79,6 +82,10 @@ export const findCard = async (name: string, pick = 0): Promise<CardImage | null
       }
       // promos e energias por último
       refs.sort((a, b) => Number(/P$|E$/.test(a.set)) - Number(/P$|E$/.test(b.set)))
+      if (withNum) {
+        const n = Number(withNum[2])
+        refs.sort((a, b) => Number(b.num === n) - Number(a.num === n))
+      }
     }
   }
   for (const r of refs.slice(pick, pick + 4)) {
@@ -89,7 +96,7 @@ export const findCard = async (name: string, pick = 0): Promise<CardImage | null
       return { name, data: img.data, pageUrl, label: real ? `${real} (${r.set} ${r.num})` : `${r.set} ${r.num}`, realName: real, set: r.set, num: r.num }
     }
   }
-  return ref ? null : findCardPtcgio(name)
+  return ref ? null : findCardPtcgio(name.trim().replace(/\s+#?\d{1,3}(?:\/\d{1,3})?$/, ''))
 }
 
 /** Reserva: arte mais recente pela Pokémon TCG API, preferindo a versão comum. */

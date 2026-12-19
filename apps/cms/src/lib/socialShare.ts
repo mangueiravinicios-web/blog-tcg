@@ -11,7 +11,12 @@ const MAX_AGE_MS = 30 * 3600_000 // cobre a espera até o build diário das 18h;
 const CLAIM_MS = 5 * 60 * 1000
 const MAX_ATTEMPTS = 3
 
-const SERVICES: BufferService[] = ['twitter', 'threads', 'instagram']
+// Divulgação automática DESLIGADA desde 19/12/2026 (decisão do Vini: o espelho do blog lotava o Instagram).
+// Para religar uma rede, ponha SOCIAL_AUTO_CHANNELS no Netlify, ex.: "threads" ou "threads,twitter".
+export const SERVICES: BufferService[] = (process.env.SOCIAL_AUTO_CHANNELS ?? '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter((s): s is BufferService => ['twitter', 'threads', 'instagram'].includes(s))
 const LABEL: Record<BufferService, string> = { twitter: 'X', threads: 'Threads', instagram: 'Instagram' }
 
 const absolute = (u?: string | null) => (!u ? null : u.startsWith('http') ? u : `${CMS()}${u}`)

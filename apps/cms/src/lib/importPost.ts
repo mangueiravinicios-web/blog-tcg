@@ -375,6 +375,8 @@ export const importPost = async (
     setNotes.push(...r.changed)
   }
 
+  // Formulário do /colar manda CRLF: o \r grudava parágrafos (marcador de carta e {{verdict}} viravam texto)
+  if (input.markdown) input.markdown = input.markdown.replace(/\r\n?/g, '\n')
   let content: any = input.content
   const cardTokens: Record<string, string> = {}
   if (!content && input.markdown) {
@@ -386,8 +388,28 @@ export const importPost = async (
   }
   const cardMisses: string[] = []
   if (content && Object.keys(cardTokens).length) {
-    const children: any[] = []
+    // Marcador colado em outro texto (linha sem parágrafo próprio): separa num parágrafo só dele
+    const split: any[] = []
     for (const node of content.root?.children ?? []) {
+      const text = node?.type === 'paragraph' ? (node.children ?? []).map((c: any) => c.text ?? '').join('') : ''
+      if (!/CARTATOKEN\d+X/.test(text) || cardTokens[text.trim()]) {
+        split.push(node)
+        continue
+      }
+      const kids = (node.children ?? []).flatMap((c: any) => {
+        if (typeof c.text !== 'string' || !/CARTATOKEN\d+X/.test(c.text)) return [c]
+        return c.text.split(/(CARTATOKEN\d+X)/).filter((t: string) => t.trim()).map((t: string) => ({ ...c, text: t.trim() }))
+      })
+      let buf: any[] = []
+      const flush = () => { if (buf.length) split.push({ ...node, children: buf }); buf = [] }
+      for (const k of kids) {
+        if (typeof k.text === 'string' && cardTokens[k.text]) { flush(); split.push({ ...node, children: [{ ...k }] }) }
+        else buf.push(k)
+      }
+      flush()
+    }
+    const children: any[] = []
+    for (const node of split) {
       const text = node?.type === 'paragraph' ? (node.children ?? []).map((c: any) => c.text ?? '').join('').trim() : ''
       const name = cardTokens[text]
       if (!name) {
@@ -412,6 +434,10 @@ export const importPost = async (
     }
     content = { ...content, root: { ...content.root, children } }
   }
+
+  const missNotice = cardMisses.length
+    ? `⚠ Carta não encontrada (sem imagem no texto): ${cardMisses.join('; ')}. Use nome em inglês + número (ex.: "Mega Gengar ex 056/094") ou SET NÚMERO (ex.: "PFL 56").`
+    : ''
 
   const blocks: Record<string, any> = {}
   if (input.priceTable?.offers?.length) {
@@ -509,10 +535,10 @@ export const importPost = async (
       status: 'updated',
       adminUrl: `${adminBase}/${doc.id}`,
       imageWarning,
-      ...(reviewPublished ? { notice: 'Revisão gravada como rascunho sobre o post publicado (o publicado continua no ar). Publique a revisão no painel.' } : {}),
+      notice: [reviewPublished ? 'Revisão gravada como rascunho sobre o post publicado (o publicado continua no ar). Publique a revisão no painel.' : '', missNotice].filter(Boolean).join(' ') || undefined,
     }
   }
 
   const doc = await payload.create({ collection: 'posts', draft: true, req, depth: 0, data: { ...data, externalId } as any, context: { skipTelegram: Boolean(opts.skipCover) } })
-  return { ok: true, id: doc.id, slug: doc.slug as string, status: 'created', adminUrl: `${adminBase}/${doc.id}`, imageWarning }
+  return { ok: true, id: doc.id, slug: doc.slug as string, status: 'created', adminUrl: `${adminBase}/${doc.id}`, imageWarning, notice: missNotice }
 }

@@ -27,6 +27,14 @@ export default async function Previa({ params, searchParams }: { params: Promise
         data: post.content,
         converters: ({ defaultConverters }) => ({
           ...defaultConverters,
+          // Imagem no corpo (cartas): igual ao site, com legenda
+          upload: ({ node }: any) => {
+            const m = typeof node.value === 'object' ? node.value : null
+            const src = m?.sizes?.card?.url ?? m?.sizes?.content?.url ?? m?.url
+            if (!src) return '<p class="err">[imagem sem arquivo]</p>'
+            const cap = node.fields?.caption ?? m?.alt ?? ''
+            return `<figure style="margin:16px auto;max-width:360px"><img src="${esc(src)}" alt="${esc(m?.alt ?? '')}" style="width:100%;border-radius:10px" />${cap ? `<figcaption class="sub">${esc(cap)}</figcaption>` : ''}</figure>`
+          },
           blocks: {
             callout: ({ node }: any) => box(node.fields.title ?? 'Destaque', `<p>${esc(node.fields.text)}</p>`),
             priceTable: ({ node }: any) =>

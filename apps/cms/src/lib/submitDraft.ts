@@ -25,7 +25,7 @@ export type DraftOutcome =
  */
 export const submitDraft = async (payload: Payload, req: PayloadRequest, sub: DraftSubmission): Promise<DraftOutcome> => {
   try {
-    const input = parseMarkdownFile(sub.markdown)
+    const input = parseMarkdownFile(sub.markdown.replace(/\r\n?/g, '\n'))
     if (sub.imageUrl?.trim()) {
       input.heroImageUrl = sub.imageUrl.trim()
       if (sub.imageAlt?.trim()) input.heroImageAlt = sub.imageAlt.trim()
