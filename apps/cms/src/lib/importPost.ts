@@ -427,17 +427,17 @@ export const importPost = async (
       const cardInfo = cardText(card, colecoes, name)
       if (!byPage.has(card.pageUrl)) byPage.set(card.pageUrl, (async () => {
       const existing = await payload.find({ collection: 'media', where: { creditUrl: { equals: card.pageUrl } }, limit: 1, depth: 0, overrideAccess: true })
-      const media = existing.docs[0] ?? await payload.create({
+      if (existing.docs[0]) return existing.docs[0]
+      // Fora da transação do post (sem req): se uma imagem falhar, só ela fica de fora — o post grava mesmo assim
+      return payload.create({
         collection: 'media',
         data: { alt: cardInfo.alt, credit: 'Divulgação/The Pokémon Company', creditUrl: card.pageUrl },
-        file: { data: card.data, mimetype: 'image/png', name: `carta-${name.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}.png`, size: card.data.length },
+        file: { data: card.data, mimetype: 'image/png', name: `carta-${name.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}.png`, size: card.data.length },
         overrideAccess: true,
-        req,
-      })
-      return media
+      }).catch((err) => { payload.logger.warn({ err, msg: `[cartas] falhou ao gravar ${name}` }); return null })
       })())
       const media = await byPage.get(card.pageUrl)
-      byName.set(name, { media, cardInfo })
+      if (media) byName.set(name, { media, cardInfo })
     })
     const children: any[] = []
     for (const node of split) {

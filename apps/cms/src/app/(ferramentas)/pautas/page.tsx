@@ -31,7 +31,7 @@ export default async function Pautas() {
     <>
       <h1>Pautas</h1>
       <p className="sub">
-        {docs.length} na fila. Ao escrever uma, clique em <strong>Pegar</strong>; depois cole o texto em <a href="/colar">Colar rascunho</a> informando o ID.
+        {docs.length} na fila. Pautas com ✏️ são ajustes pedidos pelo dono: faça primeiro. Ao escrever uma, clique em <strong>Pegar</strong>; depois cole o texto em <a href="/colar">Colar rascunho</a> informando o ID.
       </p>
       <table>
         <thead>
@@ -46,6 +46,12 @@ export default async function Pautas() {
                 {d.isRumor ? '[rumor] ' : ''}
                 <a href={d.url} target="_blank" rel="noopener noreferrer">{d.title}</a>
                 {d.summary && <div style={{ color: '#666' }}>{d.summary}</div>}
+                {typeof d.note === 'string' && d.note.startsWith('AJUSTE') && (
+                  <div style={{ marginTop: 6, padding: '6px 8px', background: '#fff4e5', border: '1px solid #f0b46c', borderRadius: 6 }}>
+                    <strong>✏️ {d.note}</strong>
+                    <div style={{ color: '#666', fontSize: 13 }}>Reenvie em /colar com este ID de pauta: o mesmo post é atualizado.</div>
+                  </div>
+                )}
               </td>
               <td>{d.source ?? '—'} · {d.channel} · {d.language}</td>
               <td>{fmt(d.createdAt)}</td>

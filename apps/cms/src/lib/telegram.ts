@@ -300,7 +300,7 @@ export const sendDigest = async (payload: Payload) => {
     `Esperando revisão: ${waiting.totalDocs}${waiting.docs.length ? `\n${list(waiting.docs)}` : ''}`,
     `Publicados em 24 h: ${published.totalDocs}${published.docs.length ? `\n${list(published.docs)}` : ''}`,
     `Agendados: ${scheduled.totalDocs}${scheduled.docs.length ? `\n${list(scheduled.docs)}` : ''}`,
-    adjust.totalDocs ? `Ajustes pedidos aguardando o Duet: ${adjust.totalDocs}` : '',
+    adjust.totalDocs ? `Ajustes pedidos aguardando o redator: ${adjust.totalDocs}` : '',
     waiting.totalDocs ? 'Mande /fila para revisar agora.' : '',
   ]
     .filter(Boolean)
