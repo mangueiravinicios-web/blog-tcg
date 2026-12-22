@@ -2,6 +2,7 @@ import { resolveOfferLink } from './affiliate'
 import { mediaUrl, type Lookups } from './cms'
 import { cdn, srcsetFor } from './img'
 import { brl, escapeHtml as e, formatDay } from './format'
+import { internalHref, internalHrefAbsolute } from './links'
 
 /**
  * Converte o JSON do editor (Lexical) em HTML semântico e em Markdown,
@@ -177,7 +178,7 @@ function renderText(n: any) {
 function linkHref(n: any, ctx: Ctx) {
   const fields = n.fields ?? {}
   if (fields.linkType === 'internal') return ctx.postPathFor(fields.doc) ?? '#'
-  return fields.url ?? n.url ?? '#'
+  return internalHref(fields.url ?? n.url ?? '#')
 }
 
 function renderNode(n: any, ctx: Ctx): string {
@@ -297,7 +298,7 @@ function toMd(n: any, lk: Lookups, depth = 0): string {
         .join('\n')
     case 'link':
     case 'autolink':
-      return `[${mdChildren(n, lk)}](${n.fields?.url ?? ''})`
+      return `[${mdChildren(n, lk)}](${n.fields?.url ? internalHrefAbsolute(n.fields.url) : ''})`
     case 'horizontalrule':
       return '---'
     case 'upload':
