@@ -59,7 +59,7 @@ export const createMedia = async (
     data: { alt: meta.alt.slice(0, 300), credit: meta.credit, creditUrl: meta.creditUrl } as any,
     file: { data: file.data, mimetype: file.mimetype, name: `${prefix}.${extOf(file.mimetype)}`, size: file.data.length },
     overrideAccess: true,
-    ...(req ? { req } : {}),
+    // Fora da transação do post (sem req): se uma imagem falhar, só ela fica de fora e o post grava mesmo assim
   })
   return doc.id
 }

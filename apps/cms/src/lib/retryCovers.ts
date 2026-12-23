@@ -86,7 +86,7 @@ const saveBuffer = async (payload: Payload, data: Buffer, alt: string, credit: s
   const doc = await payload.create({
     collection: 'media',
     data: { alt, credit, creditUrl },
-    file: { data, mimetype, name: `${slug}-${Date.now().toString(36)}.${mimetype === 'image/webp' ? 'webp' : 'jpg'}`, size: data.length },
+    file: { data, mimetype, name: `${slug}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}.${mimetype === 'image/webp' ? 'webp' : 'jpg'}`, size: data.length },
     overrideAccess: true,
   })
   return doc.id
